@@ -1,0 +1,12 @@
+build*/
+vendor/
+modelos/
+datos/
+external/
+herramientas/
+motor/venv/
+motor/python/
+pruebas/salida/
+__pycache__/
+*.log
+motor/libs_yourmt3/
