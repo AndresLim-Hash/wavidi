@@ -331,7 +331,7 @@ struct Mano
         return { juce::Desktop::getInstance().getMainMouseSource(), p, m, juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation, juce::MouseInputSource::defaultRotation,
                  juce::MouseInputSource::defaultTiltX, juce::MouseInputSource::defaultTiltY, &r, &r, t, abajo, t, clics, arrastrado };
     }
-    static constexpr int izq = juce::ModifierKeys::leftButtonModifier, mayus = juce::ModifierKeys::shiftModifier, ctrl = juce::ModifierKeys::ctrlModifier, alt = juce::ModifierKeys::altModifier, medio = juce::ModifierKeys::middleButtonModifier;
+    static constexpr int izq = juce::ModifierKeys::leftButtonModifier, mayus = juce::ModifierKeys::shiftModifier, ctrl = juce::ModifierKeys::commandModifier, alt = juce::ModifierKeys::altModifier, medio = juce::ModifierKeys::middleButtonModifier;
     void pulsar (juce::Point<float> p, int m = izq, int clics = 1) { abajo = p; r.mouseDown (evento (p, m, clics, false)); }
     void llevar (juce::Point<float> p, int m = izq) { r.mouseDrag (evento (p, m, 1, true)); }
     void soltar (juce::Point<float> p, int m = izq, int clics = 1, bool arrastrado = true) { r.mouseUp (evento (p, m, clics, arrastrado)); }

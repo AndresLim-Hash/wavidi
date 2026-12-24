@@ -139,7 +139,7 @@ int pruebaControles (const juce::File& salida, const juce::File& json)
     };
     auto lista = [&] (const char* n, int id) { return [&, n, id] { if (auto* c = dynamic_cast<juce::ComboBox*> (&control (u (n)))) c->setSelectedId (id, juce::sendNotificationSync); }; };
     auto boton = [&] (const char* n) { return [&, n] { if (auto* b = dynamic_cast<juce::Button*> (&control (u (n)))) { ok (b->isEnabled(), "encendido: " + u (n)); b->triggerClick(); } }; };
-    auto tecla = [&] (int k) { return e().keyPressed (juce::KeyPress (k, M::ctrlModifier, 0)); };
+    auto tecla = [&] (int k) { return e().keyPressed (juce::KeyPress (k, M::commandModifier, 0)); };
     auto cuadro = [] { return dynamic_cast<juce::AlertWindow*> (juce::Component::getCurrentlyModalComponent()); };
     auto escribir = [&] (const char* t) { if (esperar ([&] { return cuadro() != nullptr; }, 1000)) { esperaMs (80); mandarTeclas (cuadro()->getWindowHandle(), t); esperar ([&] { return cuadro() == nullptr; }, 1500); } else ok (false, "no se abre el cuadro"); };
 

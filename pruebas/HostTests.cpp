@@ -300,7 +300,7 @@ int main (int argc, char** argv)
 
         {
             auto& ed = dynamic_cast<Editor&> (*e);
-            ok (ed.isInterestedInFileDrag ({ "C:\\a.WAV" }) && ed.isInterestedInFileDrag ({ "C:\\a.m4a" }) && ! ed.isInterestedInFileDrag ({ "C:\\a.txt" }), "acepta audios y rechaza lo demás");
+            ok (ed.isInterestedInFileDrag ({ juce::File::getCurrentWorkingDirectory().getChildFile ("a.WAV").getFullPathName() }) && ed.isInterestedInFileDrag ({ juce::File::getCurrentWorkingDirectory().getChildFile ("a.m4a").getFullPathName() }) && ! ed.isInterestedInFileDrag ({ juce::File::getCurrentWorkingDirectory().getChildFile ("a.txt").getFullPathName() }), "acepta audios y rechaza lo demás");
             ed.fileDragEnter ({ audio.getFullPathName() }, 10, 10); captura (*e, salida.getChildFile ("2_encima.png")); ed.fileDragExit ({});
         }
 

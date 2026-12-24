@@ -301,11 +301,11 @@ int ventana (const juce::File& salida, const juce::File& json)
     ok (p.midi (false).getNumTracks() - 1 == n - 2, "y ya no va en el MIDI");
     e.ordenPista (-1, MenuPistas::anadir + 1); esperaMs (50);
     ok ((int) p.resultado()->pistas.size() == n + 1 && nombre (n).startsWith ("Piano") && filas.fila (n).getHeight() >= 42, "una nueva sale al final: " + nombre (n));
-    ok (MenuPistas::avisoQuitar (p, n).contains ("Ctrl+Z") && ! MenuPistas::avisoQuitar (p, n).contains ("recupera"), "si la habia anadido el usuario, solo vuelve deshaciendo");
+    ok (MenuPistas::avisoQuitar (p, n).contains (Theme::u8 ("Ctrl+Z")) && ! MenuPistas::avisoQuitar (p, n).contains ("recupera"), "si la habia anadido el usuario, solo vuelve deshaciendo");
     ok (! filas.ficha (n, false)->isEnabled() && filas.ficha (0, false)->isEnabled(), "sin notas no se puede llevar");
-    e.keyPressed (juce::KeyPress ('z', juce::ModifierKeys::ctrlModifier, 0)); esperaMs (20);
+    e.keyPressed (juce::KeyPress ('z', juce::ModifierKeys::commandModifier, 0)); esperaMs (20);
     ok ((int) p.resultado()->pistas.size() == n, "Ctrl+Z la deshace");
-    e.keyPressed (juce::KeyPress ('y', juce::ModifierKeys::ctrlModifier, 0)); esperaMs (20);
+    e.keyPressed (juce::KeyPress ('y', juce::ModifierKeys::commandModifier, 0)); esperaMs (20);
     ok ((int) p.resultado()->pistas.size() == n + 1, "y Ctrl+Y la rehace");
 
     // Pasar notas a otra pista, desde Editar.
@@ -332,7 +332,7 @@ int ventana (const juce::File& salida, const juce::File& json)
         Procesador q; q.setStateInformation (g.getData(), (int) g.getSize());
         std::unique_ptr<juce::AudioProcessorEditor> b2 (q.createEditor()); auto& e2 = dynamic_cast<Editor&> (*b2);
         e2.setSize (1200, 780); esperaMs (60); captura (e2, salida.getChildFile ("9_reabierto.png"), 1.5f);
-        ok (q.resultado()->visibles() == p.resultado()->visibles() && e2.vistas().enNotas() == e.vistas().enNotas() && e2.tramo().pista == e.tramo().pista, "al reabrir, las pistas estan como se dejaron, y se ve lo mismo");
+        ok (q.resultado()->visibles() == p.resultado()->visibles() && e2.vistas().enNotas() == e.vistas().enNotas() && e2.tramo().pista == e.tramo().pista, "al reabrir, las pistas estan como se dejaron, y se ve lo mismo: " + juce::String (q.resultado()->visibles()) + "/" + juce::String (p.resultado()->visibles()) + " " + juce::String ((int) e2.vistas().enNotas()) + "/" + juce::String ((int) e.vistas().enNotas()) + " " + juce::String (e2.tramo().pista) + "/" + juce::String (e.tramo().pista));
     }
     while (p.deshacer()) {}
     esperaMs (50);
@@ -556,6 +556,9 @@ int gestos (const juce::File& salida, const juce::File& json)
     auto& filas = e.vistas().pistas;
     const auto pulsa = [&] (int pista, int mods, int tecla)
     {
+       #if ! JUCE_WINDOWS
+        mods |= tecla == teclaCtrl ? (int) M::commandModifier : tecla == teclaMayus ? (int) M::shiftModifier : 0;   // lo de soltarla antes es cosa de Windows
+       #endif
         auto* b = filas.oir (pista, true); const auto t = juce::Time::getCurrentTime(); const auto q = b->getLocalBounds().getCentre().toFloat();
         const auto suceso = [&] (int m) { return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), q, M (m), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, b, b, t, q, t, 1, false); };
         juce::MouseListener& raton = *b; ponerTecla (tecla, true); raton.mouseDown (suceso (M::leftButtonModifier | mods)); ponerTecla (tecla, false);
@@ -564,7 +567,7 @@ int gestos (const juce::File& salida, const juce::File& json)
     using Solas = std::set<int>;
     p.oir ({}); pulsa (0, 0, 0); ok (p.loOido().solas == Solas { 0 }, "S sola");
     pulsa (1, 0, 0); ok (p.loOido().solas == Solas { 1 }, "otra S cambia a esa");
-    pulsa (0, M::ctrlModifier, 0); ok (p.loOido().solas == Solas { 0, 1 }, "con Ctrl se suma");
+    pulsa (0, M::commandModifier, 0); ok (p.loOido().solas == Solas { 0, 1 }, "con Ctrl se suma");
     pulsa (2, 0, teclaCtrl); ok (p.loOido().solas == Solas { 0, 1, 2 }, "con Ctrl ya suelto al atenderla, tambien");
     pulsa (3, 0, teclaMayus); ok (p.loOido().solas == Solas { 0, 1, 2, 3 }, "y con Mayus");
     pulsa (4, 0, 0); ok (p.loOido().solas == Solas { 4 }, "el siguiente clic normal no arrastra el Ctrl de antes"); p.oir ({});
@@ -576,8 +579,12 @@ int gestos (const juce::File& salida, const juce::File& json)
         const auto donde = [&] (int k) { return rollo.caja (notas[(size_t) k]).getCentre(); };
         const auto pica = [&] (int k, int tecla)
         {
+            int mods = M::leftButtonModifier;
+           #if ! JUCE_WINDOWS
+            mods |= tecla == teclaMayus ? (int) M::shiftModifier : 0;
+           #endif
             const auto q = donde (k); const auto t = juce::Time::getCurrentTime();
-            const juce::MouseEvent s (juce::Desktop::getInstance().getMainMouseSource(), q, M (M::leftButtonModifier), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &rollo, &rollo, t, q, t, 1, false);
+            const juce::MouseEvent s (juce::Desktop::getInstance().getMainMouseSource(), q, M (mods), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &rollo, &rollo, t, q, t, 1, false);
             ponerTecla (tecla, true); rollo.mouseDown (s); ponerTecla (tecla, false); rollo.mouseUp (s); esperaMs (20);
         };
         // Tres que se vean y no tengan otra encima.
@@ -725,7 +732,7 @@ int falta (const juce::File& salida, const juce::File& json)
         Procesador p; poner (p, estadoCon (suya.getChildFile ("resultado.json")));
         if (p.resultado() == nullptr || p.resultado()->pistas.size() < 5) { ok (false, "hace falta una cancion con cinco pistas"); return 1; }
         ok (p.resultado()->escucha == suya.getChildFile ("escucha.wav") && p.resultado()->fiel == suya.getChildFile ("fiel.mid") && p.escucha.hay(), "una carpeta traida de otro ordenador suena con lo que tiene al lado");
-        ok (p.resultado()->cuantizado == juce::File ("C:\\no esta\\nada.mid"), "y lo que no esta al lado conserva su ruta");
+        ok (p.resultado()->cuantizado.getFileName().endsWith ("nada.mid") && ! p.resultado()->cuantizado.isAChildOf (suya), "y lo que no esta al lado conserva su ruta");
         p.ultimoAudio = p.audioResultado = audio;
         Eleccion x; for (int i = 0; i < 9; ++i) x.insert ({ 0, p.resultado()->pistas[0].notas[(size_t) i * 2].id });
         p.editar (Editar::mover (*p.resultado(), x, 0.01, 1)); p.editar (Editar::renombrar (*p.resultado(), 1, "Teclas")); p.editar (Editar::quitar (*p.resultado(), 4));

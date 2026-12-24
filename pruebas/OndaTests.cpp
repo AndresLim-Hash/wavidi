@@ -329,7 +329,7 @@ void pruebaVentana (const juce::File& salida)
     r.arrastrar (en (3.0), en (2.2));  ok (cerca (l.region.getStart(), 2.2) && cerca (p.escucha.region().getStart(), 2.2), "y el izquierdo");
     r.arrastrar (en (6.1), en (1.2));  ok (cerca (l.region.getStart(), 1.2) && cerca (l.region.getEnd(), 2.2), "un borde puede pasar al otro lado");
     r.arrastrar (en (4.0, 8.0), en (5.0, 8.0)); ok (cerca (l.region.getStart(), 4.0), "tambien se marca sobre los compases");
-    r.arrastrar (en (1.1), en (2.9), juce::ModifierKeys::ctrlModifier); ok (l.region == juce::Range<double> (1.0, 3.0), "con Ctrl encaja en los pulsos");
+    r.arrastrar (en (1.1), en (2.9), juce::ModifierKeys::commandModifier); ok (l.region == juce::Range<double> (1.0, 3.0), "con Ctrl encaja en los pulsos");
     r.clic (en (2.0)); ok (! p.escucha.region().isEmpty() && cerca (p.escucha.posicion(), 2.0), "pulsar dentro mueve el cursor y la conserva");
     r.clic (en (2.0), 2); ok (l.inicio < 1.0 && l.inicio + l.visible > 3.0 && l.visible < 2.3, "dos clics la ponen a pantalla completa");
     l.poner (0, 8); r.clic (en (7.0)); ok (p.escucha.region().isEmpty() && l.region.isEmpty() && ! e.regionVisible() && cerca (p.escucha.posicion(), 7.0), "pulsar fuera la quita");
