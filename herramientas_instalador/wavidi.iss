@@ -54,8 +54,8 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-es.SelectDirLabel3=Aquí van el motor y sus modelos, unos 7 GB. El plugin va siempre en la carpeta de los VST3.
-en.SelectDirLabel3=The engine and its models go here, about 7 GB. The plugin itself always goes in the VST3 folder.
+es.SelectDirLabel3=Aquí van el motor y sus modelos, unos 7 GB. Los plugins van en las carpetas comunes de VST3 y CLAP.
+en.SelectDirLabel3=The engine and its models go here, about 7 GB. The plugins go in the shared VST3 and CLAP folders.
 
 [CustomMessages]
 es.CompVst3=Plugin VST3, para tu DAW

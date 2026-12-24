@@ -33,7 +33,7 @@ echo "macOS $(sw_vers -productVersion), $(uname -m), $(cmake --version | head -1
 # --- Compilar -----------------------------------------------------------------------------------------------
 say "Compilando"
 cmake -S . -B "$BUILD" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release > "$BUILD.log" 2>&1 || { tail -40 "$BUILD.log"; fail "CMake"; }
-cmake --build "$BUILD" --config Release -j "$(sysctl -n hw.ncpu)" >> "$BUILD.log" 2>&1 || { grep -E "error:|Error " "$BUILD.log" | head -40; fail "no compila (detalle en $BUILD.log)"; }
+cmake --build "$BUILD" --config Release -j "$(sysctl -n hw.ncpu)" -- -k >> "$BUILD.log" 2>&1 || { grep -E "error:|Undefined symbols|referenced from|Error " "$BUILD.log" | sort -u | head -60; fail "no compila (detalle en $BUILD.log)"; }
 mkdir -p "$RES"
 VST3="$ART/VST3/WAVIDI.vst3"; AU="$ART/AU/WAVIDI.component"; CLAP="$ART/CLAP/WAVIDI.clap"; APP="$ART/Standalone/WAVIDI.app"
 for b in "$VST3" "$AU" "$CLAP" "$APP"; do

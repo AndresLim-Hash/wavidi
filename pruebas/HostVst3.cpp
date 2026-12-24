@@ -23,6 +23,16 @@ juce::StringArray argumentos;
 juce::String arg (int i) { return argumentos[i]; }
 #endif
 
+/** El hilo que hace de tarjeta de sonido no puede esperar a los demás. */
+void prioridad (bool si)
+{
+   #if JUCE_WINDOWS
+    if (si) { SetThreadPriority (GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); timeBeginPeriod (1); } else timeEndPeriod (1);
+   #else
+    juce::ignoreUnused (si);
+   #endif
+}
+
 struct Anfitrion
 {
     Anfitrion() { formatos.addFormat (std::make_unique<juce::VST3PluginFormat>()); }
@@ -120,7 +130,7 @@ int vivir()
     std::atomic<bool> sigue { true }; std::atomic<int> rotas { 0 }, tarde { 0 }, bloques { 0 }; std::atomic<double> peor { 0 };
     std::thread audio ([&]   // al ritmo de una tarjeta de sonido: 256 muestras cada 5,33 ms, con los ocho
     {
-        SetThreadPriority (GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); timeBeginPeriod (1);
+        prioridad (true);
         juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m; double toca = juce::Time::getMillisecondCounterHiRes();
         while (sigue)
         {
@@ -130,7 +140,7 @@ int vivir()
             toca += 256.0 / 48.0; const double falta = toca - juce::Time::getMillisecondCounterHiRes();
             if (falta > 1) juce::Thread::sleep ((int) falta); else if (falta < -50) toca = juce::Time::getMillisecondCounterHiRes();
         }
-        timeEndPeriod (1);
+        prioridad (false);
     });
     juce::Random z (8); std::map<int, std::unique_ptr<juce::AudioProcessorEditor>> ventanas; int abiertas = 0, guardados = 0, cargados = 0;
     const auto fin = juce::Time::getMillisecondCounter() + (juce::uint32) segundos * 1000;
