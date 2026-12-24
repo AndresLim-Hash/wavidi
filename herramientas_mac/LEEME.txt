@@ -1,0 +1,31 @@
+WAVIDI @VERSION@ para Mac (Blackpanda)
+Convierte audio en MIDI, dentro de tu DAW o como programa suelto. Uso personal y no comercial: no lo distribuyas.
+
+QUÉ HACE FALTA
+- Para convertir: un Mac con Apple Silicon (M1 o posterior), macOS 14 o posterior y 8 GB libres.
+- En un Mac con Intel el plugin se abre y edita conversiones ya hechas, pero no puede convertir.
+- En Mac todo se calcula con el procesador. Es más lento que en un PC con tarjeta NVIDIA.
+
+INSTALAR
+1. Cierra tu DAW.
+2. Haz doble clic en "Instalar WAVIDI.pkg" y sigue el asistente. Te pedirá la contraseña del Mac.
+   Si macOS no deja abrirlo: Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente".
+   No está firmado con un certificado de Apple, por eso avisa.
+3. En Aplicaciones > Blackpanda > WAVIDI, abre "Preparar WAVIDI". Descarga unos 2 GB desde los sitios de sus autores
+   y comprueba cada modelo. Si se corta, vuelve a abrirlo: sigue donde se quedó.
+4. Abre tu DAW y vuelve a escanear los plugins.
+
+Al actualizar WAVIDI, abre "Preparar WAVIDI" otra vez. Lo que ya esté descargado no se repite.
+
+DÓNDE QUEDA CADA COSA
+  VST3: /Library/Audio/Plug-Ins/VST3/Blackpanda/WAVIDI.vst3
+  AU:   /Library/Audio/Plug-Ins/Components/WAVIDI.component
+  CLAP: /Library/Audio/Plug-Ins/CLAP/Blackpanda/WAVIDI.clap
+  Programa suelto, guías y desinstalador: /Applications/Blackpanda/WAVIDI
+  Motor y modelos: ~/Library/Application Support/Blackpanda/WAVIDI
+  Tus conversiones: Documentos/Blackpanda/WAVIDI
+
+DESINSTALAR
+Doble clic en "Desinstalar WAVIDI", en la carpeta del programa. Tus conversiones no se tocan.
+
+Las guías hablan de Windows: donde pone Ctrl, en Mac es Cmd.

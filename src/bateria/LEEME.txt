@@ -1,0 +1,1 @@
+Copia sin cambios de BeatShuffler (Source/dsp y Source/model), 23-12-2026. Nombra golpes de batería ya localizados. Pesos de uso personal: entrenados en parte con samples de licencia desconocida.

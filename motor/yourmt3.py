@@ -22,6 +22,17 @@ _w = types.ModuleType("wandb")  # solo se usa al entrenar
 _w.Table = lambda *a, **k: None
 sys.modules["wandb"] = _w
 
+if os.name != "nt":  # en Windows lo hace atar_hijos(), en convertir.py: si se cancela la conversión, este proceso también termina
+    import threading
+    import time
+
+    def _vigilar(padre=os.getppid()):
+        while os.getppid() == padre:
+            time.sleep(0.3)
+        os._exit(1)
+
+    threading.Thread(target=_vigilar, daemon=True).start()
+
 # El protocolo va por el stdout original; lo que impriman las librerías, a stderr.
 canal = os.fdopen(os.dup(1), "w", buffering=1)
 os.dup2(2, 1)

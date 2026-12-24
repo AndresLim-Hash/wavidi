@@ -1,0 +1,2 @@
+cancion.wav: 24 segundos de Track00003 de BabySlakh (Manilow y otros, 2019), CC BY 4.0. https://zenodo.org/record/4603870
+cancion/: su conversión, hecha en Windows con tarjeta gráfica. Sirve para probar el plugin sin motor y para comparar las notas que salen en un Mac.

@@ -1,0 +1,8 @@
+Programas con los que se buscaron y midieron las mejoras de docs/wavidi_reconocimiento.md (23-12-2026).
+Se guardan como registro: usan rutas de una carpeta temporal y habría que ajustarlas para repetirlos.
+
+fabrica.py, fabrica_loops.py, loops.py   material de entrenamiento (loops.py reparte los packs entre aprender y examinar)
+red.py, entrena.py, entrena3.py, junta_redes.py   la red de batería y su entrenamiento en el procesador
+fusion2.py, perc4.py                     elección de pesos y umbrales
+e2e_perc.py, sint_ex.py, mixr.py, mezcla2.py, consenso.py, voz3.py, bajo.py   motor de antes contra motor nuevo
+La copia del motor anterior está en respaldos/motor-0.2.0.

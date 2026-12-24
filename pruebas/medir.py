@@ -67,12 +67,17 @@ CLASE = {35: 36, 36: 36, 37: 38, 38: 38, 39: 38, 40: 38, 41: 47, 43: 47, 45: 47,
          49: 49, 51: 49, 52: 49, 53: 49, 55: 49, 57: 49, 59: 49}
 
 
+# Las anotaciones de esta pieza van 1,736 s tarde respecto a su audio (comprobado solo con el audio: docs/wavidi_reconocimiento.md).
+CORRIDAS = {"MusicDelta_Disco": 1.736}
+
+
 def casos_bateria(n):
     import csv
     raiz = R / "vendor/MDBDrumsPlusPlus"
     fs = list(csv.DictReader(open(raiz / "metadata.csv", encoding="utf-8")))
     for f in fs[:: max(1, len(fs) // n)][:n]:
-        ref = [(a, b, CLASE[p]) for a, b, p in de_midi(raiz / f["midi_path"], bateria=True) if p in CLASE]
+        d = next((v for k, v in CORRIDAS.items() if k in f["audio_path"]), 0.0)
+        ref = [(a - d, b - d, CLASE[p]) for a, b, p in de_midi(raiz / f["midi_path"], bateria=True) if p in CLASE and a >= d]
         yield f["style"], base.cargar_audio(raiz / f["audio_path"]), ref
 
 
@@ -93,7 +98,9 @@ def mezcla(n):
             if len(ref) < 10: continue
             est = {"bass": lambda y: m.alta_resolucion(y, SR, "bajo"), "guitar": lambda y: m.alta_resolucion(y, SR, "guitarra"),
                    "piano": lambda y: m.piano(y, SR), "drums": lambda y: m.bateria(y, SR)}[k](st[k])
-            r = puntuar(ref, plano(est)); suma.setdefault(f, []).append(r)
+            e = plano(est)
+            if f == "Drums": e = [(a, b, CLASE.get(p, 0)) for a, b, p in e]
+            r = puntuar(ref, e); suma.setdefault(f, []).append(r)
             print(f"{d.name} {f:8}", " ".join(f"{a}={b:.3f}" for a, b in r.items()), "notas", len(ref), len(est.notas), flush=True)
     for f, v in suma.items(): print("MEDIA", f, " ".join(f"{k}={np.mean([q[k] for q in v]):.3f}" for k in v[0]))
 
@@ -111,6 +118,7 @@ def main():
             r = {k: (a[k] + b[k]) / 2 for k in a}; r["entre"] = puntuar(ref[0], ref[1])["F"]
         else:
             est = plano({"piano": m.piano, "bateria": m.bateria}[que](x, SR) if que != "guitarra" else m.alta_resolucion(x, SR, "guitarra"))
+            if que == "bateria": est = [(a, b, CLASE.get(p, 0)) for a, b, p in est]  # por familias, como la referencia
             r = puntuar(ref, est)
         r["s"] = time.time() - t
         filas.append(r)

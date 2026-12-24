@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>WAVIDI — Guía rápida</title><link rel="stylesheet" href="estilo.css"></head><body>
+<section class="portada">
+  <div class="franja"></div><div class="marco"></div>
+  <div class="sello">BLACKPANDA · AUDIO A MIDI · VST3</div>
+  <h1>WAVIDI<b>Guía rápida</b></h1>
+  <p class="bajada">De un audio a sus notas, y de ahí a tu DAW. En cinco minutos.</p>
+  <img class="captura" src="capturas/pistas.png" alt="La ventana de WAVIDI con una canción convertida">
+  <div class="pie"><span>Versión <!--VERSION--></span><span>Para la referencia completa: WAVIDI — Guía completa</span></div>
+</section>
+<nav class="indice"><h2 id="indice">Contenido</h2><ol><!--INDICE--></ol>
+<h3>Para qué sirve</h3>
+<p>Tienes un audio y quieres las notas que suenan en él. WAVIDI lo escucha, separa los instrumentos si hay varios y escribe un MIDI con una pista
+para cada uno: sus notas, su fuerza y, en la voz, el saxo y el bajo, también su afinación.</p>
+<div class="flujo"><div style="border-color:var(--azul)"><b>Suelta</b>Una canción o un solo instrumento.</div><i>→</i><div style="border-color:var(--verde)"><b>Escucha</b>El original y el MIDI, a la vez.</div><i>→</i><div style="border-color:var(--naranja)"><b>Corrige</b>Lo que no haya salido bien.</div><i>→</i><div style="border-color:var(--plata)"><b>Llévatelo</b>Arrastrando al DAW.</div></div>
+<div class="caja prueba"><span class="et">También dentro del plugin</span><p>El botón <kbd>?</kbd> de la cabecera abre la <strong>visita guiada</strong>, sobre la propia ventana. El <kbd>?</kbd> de cada sección explica solo esa.</p></div></nav>
+
+<h2 class="cap" id="convertir"><span class="n">1</span>Convierte un audio</h2>
+<p class="entradilla">Pon WAVIDI en cualquier pista de audio. No transforma lo que suena en ella: trabaja con el archivo que le des.</p>
+<ol class="pasos">
+<li>En <span class="ctl">Qué suena</span> deja <strong>Automático</strong>. Si es un solo instrumento, elígelo: usa directamente su especialista y acierta más.</li>
+<li>Suelta el audio en cualquier parte de la ventana, o pulsa <span class="ctl">Abrir audio…</span> <span class="res">Al soltarlo, empieza sola.</span></li>
+<li>Espera viendo los pasos. Puedes seguir usando tu DAW, o cerrar la ventana. <span class="res">Al terminar aparece una fila por instrumento.</span></li>
+</ol>
+<figure class="anotada"><img src="capturas/pistas.png" alt="La ventana con una canción convertida">
+<!--MARCAS p.Abrir_audio…:1:b p.Qué_suena:2:b p.Convertir:3:b p.PISTAS:4 p.NOTAS:5 p.EDITAR:6 pista:7:196,28 p.Tempo:8:i p.Escuchar:9 p.Los_dos:10:b p.MIDI_fiel:11 p.MIDI_cuantizado:12 p.Rejilla_del_MIDI_cuantizado:13:b-->
+<figcaption>1 Tu audio · 2 Qué suena · 3 Convertir o cancelar · 4 Una fila por instrumento · 5 Piano roll · 6 Corregir · 7 S, M y las fichas de cada pista · 8 Tempo · 9 Escuchar · 10 Original, MIDI o los dos · 11 y 12 Los dos MIDI · 13 A qué se ajusta el cuantizado.</figcaption></figure>
+<div class="caja consejo"><span class="et">Cuánto tarda</span><p>Con una tarjeta gráfica NVIDIA, un instrumento suelto son segundos y una canción corta, alrededor de un minuto. Sin ella también funciona, pero mucho más despacio.</p></div>
+
+<h2 class="cap" id="escuchar"><span class="n">2</span>Compara de oído</h2>
+<ol class="pasos">
+<li>Pulsa <span class="ctl">Escuchar</span> y cambia entre <span class="ctl">Original</span>, <span class="ctl">Los dos</span> y <span class="ctl">MIDI</span>. <span class="res">Cambia al momento, sin perder el sitio.</span></li>
+<li>Arrastra sobre la onda para marcar un trozo. <span class="res">Se repite en bucle hasta que lo quites.</span></li>
+<li>Pulsa <span class="ctl">S</span> en una pista para oírla sola, o <span class="ctl">M</span> para callarla: vale para el original y para el MIDI a la vez.</li>
+</ol>
+<figure class="media"><img src="capturas/solo.png" alt="La guitarra sola con una región marcada"><figcaption>La guitarra sola, repitiendo la zona verde.</figcaption></figure>
+<div class="caja consejo"><span class="et">El sonido del MIDI</span><p>Aquí suena con un sonido sencillo, para comprobar las notas. En tu DAW sonará con tus instrumentos.</p></div>
+
+<h2 class="cap" id="corregir"><span class="n">3</span>Corrige lo que haga falta</h2>
+<p class="entradilla">Ningún conversor acierta siempre. En <span class="tab">EDITAR</span> lo arreglas, y lo que oyes y los MIDI cambian al momento.</p>
+<table><thead><tr><th>Para…</th><th>Haz esto</th></tr></thead><tbody>
+<tr><td class="m">Mover una nota</td><td>Arrástrala. Con <kbd>Ctrl</kbd> encaja en la rejilla</td></tr>
+<tr><td class="m">Alargarla o acortarla</td><td>Arrastra uno de sus extremos</td></tr>
+<tr><td class="m">Añadir una</td><td>Doble clic en un hueco</td></tr>
+<tr><td class="m">Borrar</td><td>Elígela y pulsa <kbd>Supr</kbd></td></tr>
+<tr><td class="m">Quitar notas falsas</td><td><span class="ctl">Dudosas</span> elige las muy cortas o muy flojas. Revísalas y pulsa <span class="ctl">Borrar</span></td></tr>
+<tr><td class="m">Volver atrás</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, o las flechas de la cabecera: valen para las notas y para cualquier ajuste. En <span class="ctl">Más</span> puedes volver a lo detectado</td></tr>
+</tbody></table>
+<figure class="media"><img src="capturas/movida.png" alt="Una nota de voz cambiada de sitio"><figcaption>Una nota subida dos semitonos; debajo, en gris, dónde estaba.</figcaption></figure>
+
+<h2 class="cap" id="llevar"><span class="n">4</span>Llévatelo al DAW</h2>
+<table><thead><tr><th>Quieres…</th><th>Arrastra</th></tr></thead><tbody>
+<tr><td class="m">Que coincida con el audio</td><td><span class="ctl">MIDI fiel</span>: tiempos y fuerza reales, al tempo de tu proyecto</td></tr>
+<tr><td class="m">Que vaya a compás</td><td><span class="ctl">MIDI cuantizado</span>: ajustado a la rejilla que elijas</td></tr>
+<tr><td class="m">Una sola pista</td><td><span class="ctl">Fiel</span> o <span class="ctl">Cuant.</span> en su fila</td></tr>
+<tr><td class="m">Guardarlo en una carpeta</td><td>Un clic en la ficha, en vez de arrastrar</td></tr>
+</tbody></table>
+<div class="caja atencion"><span class="et">En Ableton Live</span><p>Suelta los que llevan todas las pistas en el <strong>hueco vacío a la altura de los clips</strong>: Live crea una pista por instrumento. Más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta.</p></div>
+<h3>Que los vibratos suenen bien</h3>
+<p>Los vibratos y las notas que se deslizan van en el pitch bend. En <span class="tab">TEMPO Y AFINACIÓN</span>, el rango tiene que ser el mismo que en tu instrumento; lo habitual es <span class="ctl">±2</span>. Si alguna nota no cabe, WAVIDI te lo dice ahí mismo.</p>
+
+<h2 class="cap sigue" id="ayuda"><span class="n">5</span>Si algo no va</h2>
+<table><thead><tr><th>Qué pasa</th><th>Qué mirar</th></tr></thead><tbody>
+<tr><td class="m">El tempo sale mal</td><td>Escríbelo o usa el del proyecto en <span class="tab">TEMPO Y AFINACIÓN</span>. No hace falta volver a convertir.</td></tr>
+<tr><td class="m">Un instrumento sale con otro nombre</td><td>Tres puntos de su fila, <strong>Instrumento</strong>.</td></tr>
+<tr><td class="m">Un instrumento sale en dos pistas</td><td>Tres puntos de su fila, <strong>Unir con</strong>.</td></tr>
+<tr><td class="m">No encuentra el motor</td><td>Si está en un disco externo, conéctalo. Si no, vuelve a pasar el instalador.</td></tr>
+<tr><td class="m">Cerré el DAW sin guardar</td><td>El reloj junto a <span class="ctl">Abrir audio…</span> tiene tus conversiones, con lo que corregiste.</td></tr>
+</tbody></table>
+</body></html>

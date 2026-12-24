@@ -1,6 +1,7 @@
 """Un especialista por instrumento. Cada función carga su modelo, transcribe y libera la GPU."""
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -8,10 +9,12 @@ from typing import Callable
 import numpy as np
 import torch
 
-from .base import MODELOS, VENDOR, Nota, Pista, a_mono, dispositivo, liberar, velocidades
+from .afinacion import arreglar_notas, poner_curvas
+from .avance import contar
+from .base import MODELOS, Nota, Pista, a_mono, caben_minutos, dispositivo, liberar, velocidades
+from .errores import Explicado
 
 Progreso = Callable[[float], None]
-STEMS = ("bass", "drums", "other", "vocals", "guitar", "piano")
 
 
 def _nada(_: float) -> None:
@@ -21,7 +24,7 @@ def _nada(_: float) -> None:
 # --- Separación de pistas: BS-RoFormer SW (6 pistas) --------------------------------------------
 def separar(audio: np.ndarray, solape: int = 2, progreso: Progreso = _nada) -> dict[str, np.ndarray]:
     from bs_roformer.inference import load_run_config
-    from bs_roformer.utils import (demix_track, get_model_from_config, load_checkpoint_state,
+    from bs_roformer.utils import (chunk_geometry, demix_track, get_model_from_config, load_checkpoint_state,
                                    prepare_model_for_inference)
     dev = torch.device(dispositivo())
     cfg = load_run_config(MODELOS / "BS-Rofo-SW-Fixed.yaml")
@@ -29,8 +32,12 @@ def separar(audio: np.ndarray, solape: int = 2, progreso: Progreso = _nada) -> d
     modelo = get_model_from_config("bs_roformer", cfg)
     modelo.load_state_dict(load_checkpoint_state(MODELOS / "BS-Rofo-SW-Fixed.ckpt", map_location="cpu"))
     modelo = prepare_model_for_inference(modelo.to(dev), dev).eval()
-    res, _ = demix_track(cfg, modelo, torch.from_numpy(audio), dev)
     n = audio.shape[1]
+    trozo, veces = chunk_geometry(cfg)
+    paso = trozo // veces
+    trozos = (n + (2 * (trozo - paso) if n > 2 * (trozo - paso) else 0) + paso - 1) // paso  # como demix_track
+    with contar(modelo, "forward", trozos, progreso):
+        res, _ = demix_track(cfg, modelo, torch.from_numpy(audio), dev)
     res = {k: np.asarray(v)[:, :n] for k, v in res.items()}
     del modelo
     liberar()
@@ -51,7 +58,10 @@ def piano(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> Pista:
     modelo.load_state_dict(ck.get("best_state_dict", ck.get("state_dict")), strict=False)
     modelo.eval()
     x = audio.T if sr == modelo.fs else soxr.resample(audio.T, sr, modelo.fs, "VHQ")
-    with torch.inference_mode():
+    # Transkun añade media ventana de silencio a cada lado y avanza a saltos.
+    margen = np.ceil((modelo.segmentSizeInSecond - modelo.segmentHopSizeInSecond) * modelo.fs)
+    salto = np.ceil(modelo.segmentHopSizeInSecond * modelo.fs / modelo.hopSize) * modelo.hopSize
+    with torch.inference_mode(), contar(modelo, "transcribeFrames", int(np.ceil((len(x) + 2 * margen) / salto)), progreso):
         ev = modelo.transcribe(torch.from_numpy(np.ascontiguousarray(x)).float().to(dev),
                                discardSecondHalf=False)
     p = Pista("Piano", 0)
@@ -73,7 +83,9 @@ _AR = {"guitarra": ("guitar-gaps.pth", "Guitarra", 25), "bajo": ("filobass_20000
 
 
 def alta_resolucion(audio: np.ndarray, sr: int, cual: str, progreso: Progreso = _nada,
-                    onset: float = 0.3, offset: float = 0.3, frame: float = 0.1) -> Pista:
+                    onset: float = 0.3, offset: float = 0.3, frame: float = 0.1,
+                    consenso: bool | None = None) -> Pista:
+    """Con `consenso` escucha también el audio un semitono más grave y más agudo, y se queda con lo que coincide."""
     from piano_transcription_inference import config
     from piano_transcription_inference.inference import PianoTranscription
     from piano_transcription_inference.models import Regress_onset_offset_frame_velocity_CRNN
@@ -95,19 +107,80 @@ def alta_resolucion(audio: np.ndarray, sr: int, cual: str, progreso: Progreso = 
         pesos = torch.load(MODELOS / archivo, map_location="cpu", weights_only=True)["model"]
     t.model.load_state_dict(pesos, strict=False)
     t.model.to(dev).eval()
-    mono = a_mono(audio, sr, 16000)
-    dur = len(mono) / 16000
-    ev = t.transcribe(mono, None)["est_note_events"]
+    dur = audio.shape[-1] / sr
     p = Pista(nombre, programa)
-    for e in ev:
-        if e["onset_time"] < dur:
-            p.notas.append(Nota(float(e["onset_time"]), float(min(e["offset_time"], dur)), int(e["midi_note"]),
-                                int(np.clip(e["velocity"], 1, 127))))
+    if consenso is None:
+        consenso = cual in _CONSENSO
+    versiones = []
+    tonos = (0, -1, 1) if consenso else (0,)
+    for k, semitonos in enumerate(tonos):
+        # Leído a otra velocidad cambia el tono sin deformar el sonido; después se deshace en los tiempos.
+        lento = 2.0 ** (-semitonos / 12)
+        mono = a_mono(audio, sr, 16000) if semitonos == 0 else a_mono(audio, sr, round(16000 * lento))
+        real = len(mono) / 16000 / dur
+        r = t.transcribe(mono, None)
+        eventos = [r["est_note_events"]]
+        if consenso:  # segunda lectura con el listón bajo: aporta las notas dudosas, que necesitan más apoyo
+            eventos.append(_eventos(t, r["output_dict"], onset / 3))
+        for ev in eventos:
+            versiones.append([Nota(float(e["onset_time"] / real), float(min(e["offset_time"] / real, dur)),
+                                   int(e["midi_note"]) - semitonos,
+                                   int(np.clip(e["velocity"], 1, 127))) for e in ev if e["onset_time"] / real < dur])
+        progreso((k + 1) / len(tonos) * (0.8 if cual in _CURVA else 1.0))
+    p.notas = _acuerdo(versiones, 3) if consenso else versiones[0]
+    for n in p.notas:
+        n.inicio = max(0.0, n.inicio - _ADELANTO.get(cual, 0.0))
     p.notas.sort(key=lambda n: (n.inicio, n.tono))
     del t
     liberar()
+    if cual in _CURVA and p.notas:
+        mono = a_mono(audio, sr, 44100)
+        arreglar_notas(p.notas, mono, 44100, golpe=9.0)
+        poner_curvas(p.notas, mono, 44100, dev, *_CURVA[cual], exigente=True, sin_peldanos=True)
     progreso(1.0)
     return p
+
+
+# Instrumentos de una nota a la vez que se deslizan y vibran, y entre qué frecuencias se les busca la afinación.
+_CURVA = {"saxo": (80.0, 1400.0), "bajo": (32.0, 600.0)}
+_CONSENSO = ("guitarra",)  # en bajo empeora: docs/wavidi_reconocimiento.md
+# El modelo de bajo marca la nota a media subida del ataque; el sonido empieza unos 10 ms antes.
+_ADELANTO = {"bajo": 0.010}
+
+
+def _eventos(t, salida: dict, onset: float) -> list[dict]:
+    from piano_transcription_inference.utilities import RegressionPostProcessor
+    return RegressionPostProcessor(t.frames_per_second, classes_num=t.classes_num, onset_threshold=onset,
+                                   offset_threshold=t.offset_threshod, frame_threshold=t.frame_threshold,
+                                   pedal_offset_threshold=t.pedal_offset_threshold).output_dict_to_midi_events(salida)[0]
+
+
+def _acuerdo(versiones: list[list[Nota]], minimo: int, margen: float = 0.05, tono: float = 0.6) -> list[Nota]:
+    """Notas que aparecen en al menos `minimo` versiones, cada una con los valores medianos de las que coinciden."""
+    def altura(n: Nota) -> float:
+        return n.exacto if n.exacto is not None else n.tono
+
+    grupos: list[tuple[list[Nota], set[int]]] = []
+    for n, v in sorted(((n, v) for v, notas in enumerate(versiones) for n in notas), key=lambda q: (q[0].inicio, q[1])):
+        for g, de in reversed(grupos[-40:]):
+            if n.inicio - g[0].inicio > 0.3:
+                continue
+            if v not in de and abs(n.inicio - np.median([x.inicio for x in g])) < margen \
+                    and abs(altura(n) - np.median([altura(x) for x in g])) < tono:
+                g.append(n)
+                de.add(v)
+                break
+        else:
+            grupos.append(([n], {v}))
+    sal: list[Nota] = []
+    ultima: dict[int, float] = {}
+    for g in sorted((g for g, de in grupos if len(de) >= minimo), key=lambda g: np.median([x.inicio for x in g])):
+        a, b, h, vel = (float(np.median(x)) for x in zip(*((x.inicio, x.fin, altura(x), x.vel) for x in g)))
+        if a - ultima.get(round(h), -1.0) < 0.04:  # el mismo golpe partido en dos grupos
+            continue
+        ultima[round(h)] = a
+        sal.append(Nota(a, max(b, a + 0.03), round(h), round(vel), exacto=h if g[0].exacto is not None else None))
+    return sal
 
 
 # --- Voz: GAME (notas) + CREPE (curva de afinación para el pitch bend) -----------------------------
@@ -148,10 +221,13 @@ def voz(audio: np.ndarray, sr: int, idioma: str | None = None, pasos: int = 8, c
                 ini, fin = fin, min(fin + dd, largo)
                 if pp and fin - ini > 0.02:
                     p.notas.append(Nota(ini + tr["offset"], fin + tr["offset"], 0, exacto=float(tt)))
-            progreso((k + 1) / len(trozos) * (0.6 if curva else 1.0))
+            progreso((k + 1) / len(trozos) * 0.6)
     del modelo
     liberar()
     if p.notas:
+        afinacion = _afinacion(a_mono(audio, sr, 16000), dev)
+        _afinar(p.notas, *afinacion)
+        progreso(0.95)
         # Quien canta sin referencia rara vez afina a 440: se resta su desviación global antes de redondear,
         # para no repartir la melodía entre semitonos vecinos. El pitch bend conserva la afinación real.
         x = np.array([n.exacto for n in p.notas])
@@ -160,119 +236,158 @@ def voz(audio: np.ndarray, sr: int, idioma: str | None = None, pasos: int = 8, c
         for n in p.notas:
             n.tono = int(np.clip(round(n.exacto - desv), 0, 127))
     velocidades(p.notas, mono, fs)
-    if curva and p.notas:
-        _curvas(p.notas, a_mono(audio, sr, 16000), dev)
+    if p.notas:
+        mono44 = a_mono(audio, sr, 44100)
+        arreglar_notas(p.notas, mono44, 44100, golpe=12.0)
+        if curva:
+            poner_curvas(p.notas, mono44, 44100, dev, sin_peldanos=True)
     progreso(1.0)
     return p
 
 
-def _curvas(notas: list[Nota], mono16: np.ndarray, dev: str) -> None:
-    """Añade a cada nota la afinación real (vibrato, portamento) medida con CREPE full cada 10 ms."""
+def _afinacion(mono16: np.ndarray, dev: str) -> tuple[np.ndarray, np.ndarray]:
+    """Afinación real de la voz (en notas MIDI con decimales) y su fiabilidad, medidas con CREPE full cada 10 ms."""
     import torchcrepe
     x = torch.from_numpy(mono16)[None]
-    f0, per = torchcrepe.predict(x, 16000, 160, 50.0, 1400.0, "full", batch_size=512, device=dev,
-                                 return_periodicity=True, decoder=torchcrepe.decode.viterbi)
+    # CREPE suma un ruido de hasta 20 cents para no redondear. Con semilla fija, la misma voz da siempre las mismas notas.
+    estado = np.random.get_state()
+    np.random.seed(0)
+    try:
+        f0, per = torchcrepe.predict(x, 16000, 160, 50.0, 1400.0, "full", batch_size=512, device=dev,
+                                     return_periodicity=True, decoder=torchcrepe.decode.viterbi)
+    finally:
+        np.random.set_state(estado)
     f0, per = f0[0].cpu().numpy(), per[0].cpu().numpy()
-    midi = 69 + 12 * np.log2(np.maximum(f0, 1e-3) / 440)
+    return 69 + 12 * np.log2(np.maximum(f0, 1e-3) / 440), per
+
+
+# De media GAME acierta el ataque, y sus errores grandes son más por tarde que por pronto: 5 ms antes entran más
+# notas en el margen sin que se note en el tiempo (docs/wavidi_reconocimiento.md).
+_ADELANTO_VOZ = 0.005
+
+
+def _afinar(notas: list[Nota], midi: np.ndarray, per: np.ndarray) -> None:
+    """Cambia el tono estimado de cada nota por el que de verdad se canta en su parte central, y adelanta un poco el ataque."""
     for n in notas:
-        a, b = int(np.ceil(n.inicio * 100)), int(n.fin * 100)
-        pts = [(k / 100, float(midi[k] - n.tono)) for k in range(a, min(b, len(midi)))
-               if per[k] > 0.4 and abs(midi[k] - n.tono) < 2.0]
-        n.curva = pts if len(pts) >= 3 else None
+        d = n.fin - n.inicio
+        a, b = int((n.inicio + 0.2 * d) * 100), int((n.inicio + 0.85 * d) * 100) + 1
+        vale = (per[a:b] > 0.5) & (np.abs(midi[a:b] - n.exacto) < 1.5)
+        if vale.sum() >= 3 and vale.mean() > 0.5:
+            n.exacto = float(np.median(midi[a:b][vale]))
+        n.inicio = max(0.0, n.inicio - _ADELANTO_VOZ)
 
 
 # --- Batería: ADTOF -------------------------------------------------------------------------------
 _GM = {35: 36, 38: 38, 47: 47, 42: 42, 49: 49}
 
 
+# Familias de BeatShuffler (orden de DrumClass) -> nota GM, según la familia que localizó ADTOF.
+_NOMBRES = {38: {1: 38, 2: 39, 3: 37}, 42: {5: 42, 6: 46}, 49: {7: 51, 8: 49}}
+# Percusión que puede esconderse en lo que ADTOF llama tom (47) o charles (42): familia -> nota GM.
+_PERCUSION = {47: {9: 56, 10: 63, 11: 60, 15: 76, 16: 65, 17: 67}, 42: {12: 70, 14: 54, 18: 81, 20: 73}}
+_OTRA_PERCUSION = 21  # «World Drum»: cuenta como percusión de mano, pero no tiene nota propia
+
+
+def _nombrar(audio: np.ndarray, sr: int, tiempos: list[float]) -> np.ndarray | None:
+    """Probabilidad de cada familia en cada inicio. None si falta el programa: entonces quedan los nombres generales."""
+    import subprocess
+    import soundfile as sf
+    exe = Path(__file__).resolve().parents[1] / "bin" / ("NombrarBateria.exe" if os.name == "nt" else "NombrarBateria")
+    if not tiempos or not exe.is_file():
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        sf.write(Path(tmp) / "b.wav", audio.T, sr, subtype="FLOAT")
+        (Path(tmp) / "inicios.txt").write_text("\n".join(f"{t:.4f}" for t in tiempos))
+        # Rutas relativas a la carpeta: el programa no depende de los acentos del nombre de usuario.
+        r = subprocess.run([str(exe)], cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        sal = Path(tmp) / "nombres.txt"
+        x = np.loadtxt(sal, ndmin=2) if r.returncode == 0 and sal.is_file() else np.zeros((0, 0))
+    if len(x) != len(tiempos):
+        print("NombrarBateria ha fallado:", r.returncode)
+        return None
+    return x[:, 1:]
+
+
+def _renombrar(notas: list[Nota], audio: np.ndarray, sr: int) -> None:
+    grupos: list[list[Nota]] = []
+    for n in sorted(notas, key=lambda n: n.inicio):
+        if grupos and n.inicio - grupos[-1][-1].inicio < 0.03:
+            grupos[-1].append(n)
+        else:
+            grupos.append([n])
+    prob = _nombrar(audio, sr, [g[0].inicio for g in grupos])
+    if prob is None:
+        return
+    # La percusión se decide para toda la pista: golpe a golpe la red falla demasiado (docs/wavidi_correcciones_informe.md).
+    entera = {}
+    for tono, op in _PERCUSION.items():
+        x = np.array([p for g, p in zip(grupos, prob) if any(n.tono == tono for n in g)])
+        if len(x) >= 4 and np.isin(x[:, :23].argmax(1), [*op, _OTRA_PERCUSION] if tono == 47 else [*op]).mean() > 0.5:
+            entera[tono] = op[max(op, key=lambda k: x[:, k].mean())]
+    for g, x in zip(grupos, prob):
+        for n in g:
+            if n.tono in entera:
+                n.tono = entera[n.tono]
+            elif n.tono in _NOMBRES:
+                op = _NOMBRES[n.tono]
+                n.tono = op[max(op, key=lambda k: x[k])]
+
+
+_BANDAS = {36: (30, 150), 38: (150, 5000), 47: (70, 1000), 42: (6000, 16000), 49: (4000, 16000)}
+_PERC_GM = {9: 56, 10: 63, 11: 60, 12: 70, 13: 54, 14: 76, 15: 81, 16: 73, 17: 65, 18: 67}
+
+
 def bateria(audio: np.ndarray, sr: int, progreso: Progreso = _nada, umbrales: list[float] | None = None) -> Pista:
+    """ADTOF localiza los golpes junto con la red propia (oido.py), que además pone los nombres y añade la percusión."""
     import soundfile as sf
     from adtof_pytorch import (FRAME_RNN_THRESHOLDS, LABELS_5, PeakPicker, calculate_n_bins,
                                create_frame_rnn_model, get_default_weights_path, load_audio_for_model,
                                load_pytorch_weights)
+    from scipy.signal import butter, sosfilt
+    from . import oido
     dev = dispositivo()
     modelo = load_pytorch_weights(create_frame_rnn_model(calculate_n_bins()), get_default_weights_path())
     modelo.to(dev).eval()
+    # ADTOF no iguala el volumen y con audios flojos pierde golpes: se suben a -6 dBFS de pico (12 dB como mucho).
+    pico = float(np.abs(audio.mean(axis=0) if audio.ndim == 2 else audio).max()) + 1e-9
+    ganancia = float(np.clip(10 ** (-6 / 20) / pico, 1.0, 4.0))
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "b.wav"
-        sf.write(wav, audio.T, sr, subtype="FLOAT")
-        x = load_audio_for_model(str(wav)).to(dev)
+        sf.write(wav, audio.T * ganancia, sr, subtype="FLOAT")
+        x = load_audio_for_model(str(wav))
     with torch.inference_mode():
-        act = modelo(x).cpu().numpy()
-    picos = PeakPicker(thresholds=umbrales or FRAME_RNN_THRESHOLDS, fps=100).pick(act, labels=LABELS_5)[0]
+        act = oido.a_trozos(lambda a, b: modelo(x[:, a:b].to(dev))[0].cpu().numpy(), x.shape[1])[None]
+    red = None if umbrales else oido.escuchar(x[0, ..., 0].cpu().numpy(), modelo, dev)
+    del modelo
+    liberar()
+    progreso(0.6)
     p = Pista("Batería", 0, True)
     mono = a_mono(audio, sr, sr)
-    bandas = {36: (30, 150), 38: (150, 5000), 47: (70, 1000), 42: (6000, 16000), 49: (4000, 16000)}
-    from scipy.signal import butter, sosfilt
-    for etiqueta, tiempos in picos.items():
-        tono = _GM[etiqueta]
+    if red is None:
+        picos = PeakPicker(thresholds=umbrales or FRAME_RNN_THRESHOLDS, fps=100).pick(act, labels=LABELS_5)[0]
+        golpes = {_GM[k]: list(v) for k, v in picos.items()}
+    else:
+        # ADTOF da bombo, caja, tom, charles y platos; la red propia ordena bombo, caja, charles, tom y platos.
+        golpes = dict(zip((36, 38, 42, 47, 49), oido.familias(act[0][:, [0, 1, 3, 2, 4]], red)))
+    for tono, tiempos in golpes.items():
         notas = [Nota(float(t), float(t) + 0.1, tono) for t in tiempos]
         # La velocity se mide solo en la banda de cada pieza, para que un bombo no infle el charles.
-        velocidades(notas, sosfilt(butter(4, bandas[tono], "bandpass", fs=sr, output="sos"), mono), sr)
+        velocidades(notas, sosfilt(butter(4, _BANDAS[tono], "bandpass", fs=sr, output="sos"), mono), sr)
         p.notas += notas
+    if red is None:
+        _renombrar(p.notas, audio, sr)
+    else:
+        perc = [Nota(t, t + 0.1, k) for t, k in oido.percusion(red)]
+        p.notas = oido.sin_repetir(p.notas, perc, red)
+        oido.nombrar(p.notas, red)
+        velocidades(perc, mono, sr)
+        for n in perc:
+            n.tono = _PERC_GM[n.tono]
+        p.notas += perc
     p.notas.sort(key=lambda n: (n.inicio, n.tono))
-    del modelo
-    liberar()
     progreso(1.0)
     return p
-
-
-# --- Multiinstrumento: MuScriptor -----------------------------------------------------------------
-_GRUPOS = {
-    "acoustic_piano": ("Piano", 0), "electric_piano": ("Piano eléctrico", 4),
-    "chromatic_percussion": ("Percusión cromática", 11), "organ": ("Órgano", 16),
-    "acoustic_guitar": ("Guitarra acústica", 25), "clean_electric_guitar": ("Guitarra eléctrica", 27),
-    "distorted_electric_guitar": ("Guitarra distorsionada", 30), "acoustic_bass": ("Contrabajo jazz", 32),
-    "electric_bass": ("Bajo", 33), "violin": ("Violín", 40), "viola": ("Viola", 41), "cello": ("Chelo", 42),
-    "contrabass": ("Contrabajo", 43), "orchestral_harp": ("Arpa", 46), "timpani": ("Timbales", 47),
-    "string_ensemble": ("Cuerdas", 48), "synth_strings": ("Cuerdas sintéticas", 50), "voice": ("Voz", 52),
-    "orchestra_hit": ("Golpe de orquesta", 55), "trumpet": ("Trompeta", 56), "trombone": ("Trombón", 57),
-    "tuba": ("Tuba", 58), "french_horn": ("Trompa", 60), "brass_section": ("Metales", 61),
-    "soprano_and_alto_sax": ("Saxo alto", 65), "tenor_sax": ("Saxo tenor", 66), "baritone_sax": ("Saxo barítono", 67),
-    "oboe": ("Oboe", 68), "english_horn": ("Corno inglés", 69), "bassoon": ("Fagot", 70),
-    "clarinet": ("Clarinete", 71), "flutes": ("Flautas", 73), "synth_lead": ("Sinte solista", 81),
-    "synth_pad": ("Sinte pad", 89), "drums": ("Batería", 0),
-}
-
-
-def ruta_muscriptor() -> Path | None:
-    for t in ("large", "medium", "small"):
-        d = MODELOS / f"muscriptor-{t}"
-        if d.is_dir():
-            for f in d.glob("*.safetensors"):
-                return f
-    return None
-
-
-def multi(audio: np.ndarray, sr: int, instrumentos: list[str] | None = None, progreso: Progreso = _nada,
-          haz: int = 1) -> list[Pista]:
-    from muscriptor import NoteEndEvent, TranscriptionModel
-    from muscriptor.events import ProgressEvent
-    pesos = ruta_muscriptor()
-    if pesos is None:
-        raise RuntimeError("Falta MuScriptor: ejecuta instalar_muscriptor.bat")
-    dev = dispositivo()
-    modelo = TranscriptionModel.load_model(pesos, device=dev)
-    mono = a_mono(audio, sr, 16000)
-    pistas: dict[str, Pista] = {}
-    with torch.inference_mode():
-        for e in modelo.transcribe((torch.from_numpy(mono)[None], 16000), instruments=instrumentos, beam_size=haz):
-            if isinstance(e, ProgressEvent):
-                progreso(e.completed / max(1, e.total))
-            elif isinstance(e, NoteEndEvent):
-                s = e.start_event
-                nombre, prog = _GRUPOS.get(s.instrument, (s.instrument, 0))
-                bat = s.instrument == "drums"
-                p = pistas.setdefault(s.instrument, Pista(nombre, prog, bat))
-                fin = s.start_time + 0.1 if bat else max(e.end_time, s.start_time + 0.03)
-                p.notas.append(Nota(float(s.start_time), float(fin), int(s.pitch)))
-    del modelo
-    liberar()
-    for p in pistas.values():
-        p.notas.sort(key=lambda n: (n.inicio, n.tono))
-        velocidades(p.notas, mono, 16000)
-    progreso(1.0)
-    return list(pistas.values())
 
 
 # --- Los demás instrumentos ------------------------------------------------------------------------
@@ -281,8 +396,8 @@ _FAMILIAS = ((8, "Piano", 0), (16, "Percusión cromática", 11), (24, "Órgano",
              (88, "Sinte solista", 81), (96, "Sinte pad", 89), (102, "Voz", 52), (129, "Otros", 48))
 
 
-def _yourmt3(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> list[Pista]:
-    """YourMT3+ y Basic Pitch fusionados (motor/yourmt3.py), en un proceso aparte."""
+def otros(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> list[Pista]:
+    """Sintes, cuerdas, vientos...: YourMT3+ y Basic Pitch fusionados (motor/yourmt3.py), en un proceso aparte."""
     import json
     import subprocess
     import sys
@@ -305,7 +420,7 @@ def _yourmt3(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> list[Pis
                     pr.kill()
         if codigo or not sal.is_file():
             print(reg.read_text(encoding="utf-8", errors="replace")[-4000:])
-            raise RuntimeError("Ha fallado el modelo de sintes, cuerdas y vientos (detalles en AudioToMidi.log).")
+            raise Explicado("Ha fallado el modelo de sintes, cuerdas y vientos (detalles en AudioToMidi.log).")
         notas = json.loads(sal.read_text())[0]
     familias: dict[int, list[Nota]] = {}
     for a, b, tono, prog, _ in notas:
@@ -331,10 +446,9 @@ def _yourmt3(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> list[Pis
     return pistas
 
 
+def equipo() -> str:
+    return torch.cuda.get_device_name(0) if dispositivo() == "cuda" else "Procesador"
+
+
 def hay_otros() -> bool:
-    return ruta_muscriptor() is not None or (MODELOS / "yourmt3-nops.safetensors").is_file()
-
-
-def otros(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> list[Pista]:
-    """Sintes, cuerdas, vientos...: MuScriptor si está instalado; si no, YourMT3+ con Basic Pitch."""
-    return multi(audio, sr, None, progreso) if ruta_muscriptor() else _yourmt3(audio, sr, progreso)
+    return (MODELOS / "yourmt3-nops.safetensors").is_file()

@@ -1,0 +1,78 @@
+# Compila WAVIDI para macOS con build_mac.sh, lo instala como un usuario, prepara el motor y convierte un audio de verdad.
+# Se lanza a mano: los minutos de Mac cuentan por diez en un repositorio privado.
+# El .dmg sale como Release del propio repositorio, que es privado. No lleva los modelos: los descarga cada Mac.
+name: macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      seguir:
+        description: "Crear el instalador aunque falle alguna prueba de la ventana (1 = sí)"
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar, probar y empaquetar
+        env:
+          SEGUIR: ${{ inputs.seguir }}
+        run: bash build_mac.sh
+
+      - name: Instalar desde el .dmg como un usuario
+        run: |
+          set -euo pipefail
+          hdiutil attach -nobrowse -mountpoint /tmp/wdmg dist/WAVIDI-*-macOS.dmg
+          sudo installer -pkg "/tmp/wdmg/Instalar WAVIDI.pkg" -target /
+          hdiutil detach /tmp/wdmg
+          P=/Library/Audio/Plug-Ins; A=/Applications/Blackpanda/WAVIDI
+          ls -la "$A" "$A/Motor"
+          for b in "$P/VST3/Blackpanda/WAVIDI.vst3" "$P/Components/WAVIDI.component" "$P/CLAP/Blackpanda/WAVIDI.clap" "$A/WAVIDI.app"; do
+            codesign --verify --deep --strict "$b"; lipo -info "$b/Contents/MacOS/WAVIDI"
+          done
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
+          auval -v aufx Atmd Bpnd | tail -3
+
+      - name: Abrir el programa suelto
+        run: |
+          open "/Applications/Blackpanda/WAVIDI/WAVIDI.app"; sleep 12
+          pgrep -lx WAVIDI
+          mkdir -p build_mac/resultados; screencapture -x build_mac/resultados/programa.png || true
+          osascript -e 'tell application "WAVIDI" to quit' || pkill -x WAVIDI; sleep 3
+          if pgrep -lx WAVIDI; then echo "no se cierra"; exit 1; fi
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i wavidi && exit 1 || true
+
+      - name: Preparar el motor, como lo hace un usuario
+        run: |
+          "/Applications/Blackpanda/WAVIDI/Preparar WAVIDI.command" 2>&1 | tr '\r' '\n' | grep -v '%\s*$'
+          exit ${PIPESTATUS[0]}
+
+      - name: Convertir una canción con el plugin y comparar las notas con las de Windows
+        run: |
+          set -euo pipefail
+          T=$(find build_mac -type f -perm -u+x -name AtmTests -not -path "*/CMakeFiles/*" | head -1)
+          S="$PWD/build_mac/resultados/conversion"; mkdir -p "$S"; export WAVIDI_SESIONES="$S/sesiones"
+          "$T" "$PWD/pruebas/muestra/cancion.wav" "$S" cancion || { tail -60 "${TMPDIR:-/tmp}/AudioToMidi.log"; exit 1; }
+          R=$(ls -t "$S"/sesiones/*/resultado.json | head -1)
+          python3 pruebas/comparar_notas.py pruebas/muestra/cancion/resultado.json "$R" 0.9
+          pgrep -fl convertir.py && { echo "queda un motor abierto"; exit 1; } || true
+
+      - name: Publicar en el propio repositorio
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BIEN: ${{ job.status }}
+        run: |
+          ls dist/WAVIDI-*-macOS.dmg || exit 0
+          VERSION=$(sed -n 's/^project(AudioToMidi VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          (cd build_mac && zip -qr ../dist/resultados-mac.zip resultados -x '*/sesiones/*')
+          gh release create "mac-$VERSION-${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}" dist/WAVIDI-*-macOS.dmg dist/WAVIDI-*-macOS.pkg dist/resultados-mac.zip \
+             --target "$GITHUB_SHA" --prerelease --title "WAVIDI $VERSION para macOS (${GITHUB_SHA::7}, $BIEN)" \
+             --notes "Uso personal. Plugin universal (macOS 11+); el motor, solo Apple Silicon con macOS 14+. Sin firmar por Apple. Pruebas: $BIEN."

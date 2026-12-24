@@ -1,0 +1,10 @@
+# YourMT3+ necesita versiones propias: van aparte, en motor/libs_yourmt3, sin sus dependencias.
+transformers==4.45.1
+tokenizers==0.20.3
+huggingface_hub==0.36.2
+regex==2026.12.19
+onnxruntime==1.32.0
+flatbuffers==26.12.11
+protobuf==7.37.1
+resampy==0.4.3
+basic-pitch==0.4.0
