@@ -41,7 +41,7 @@ bajar() {
 # codigo <carpeta> <repositorio> <commit>
 codigo() {
     local d="$VENDOR/$1"
-    if [ "$(cat "$d/.commit" 2>/dev/null)" = "$3" ]; then echo "  ya está: $1"; return; fi
+    if [ "$(cat "$d/.commit" 2>/dev/null || true)" = "$3" ]; then echo "  ya está: $1"; return; fi
     echo "  $1"
     rm -rf "${VENDOR:?}/$1" "$DESTINO/descargas/$1.tar.gz"
     curl -fsSL --retry 5 --retry-delay 3 -o "$DESTINO/descargas/$1.tar.gz" "https://codeload.github.com/$2/tar.gz/$3"

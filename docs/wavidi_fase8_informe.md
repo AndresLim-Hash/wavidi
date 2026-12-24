@@ -136,13 +136,13 @@ Además, si al ordenador le falta memoria ahora lo dice en vez de «error intern
 - **La duración depende de la memoria.** Con varios instrumentos, unos 10 minutos con 8 GB, 35 con 16 GB y casi hora y media con 32 GB. Son cálculos a partir de lo medido con una hora en este ordenador, que tiene 32 GB.
 - **No se puede repartir.** El modelo de batería prohíbe el uso comercial y el de separación no tiene una licencia clara. Está en `LICENCIAS_TERCEROS.md`.
 - **Windows avisará de que el autor es desconocido**: firmar el instalador exige un certificado de pago.
-- No hay versión para Mac.
+- No hay versión para Mac (la hay desde la 1.0.0).
 - **El instalador ocupa 7,5 GB**, porque lleva los modelos y todo lo necesario para la tarjeta gráfica.
 
 ## Qué falta
 
 1. Dos gestos que solo puedes probar tú: arrastrar un audio desde el Explorador y mover notas con Ctrl.
-2. Si la das por buena, pasa a llamarse 1.0.0.
+2. Hecho: es la 1.0.0 (`wavidi_1_0_0_informe.md`).
 
 ## Vuelta atrás
 
