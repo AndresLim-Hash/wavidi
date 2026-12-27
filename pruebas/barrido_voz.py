@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent)); sys.path.insert(0, str(Path(__file__).parents[1] / "motor"))
 import numpy as np, torch
 R_ = open(Path(__file__).parent / "salida_voz.log", "w", encoding="utf-8")
-src = (Path(__file__).parent / "medir.py").read_text(encoding="utf-8").replace("\nmain()\n", "\n")
+src = (Path(__file__).parent / "medir.py").read_text(encoding="utf-8").replace('\nif __name__ == "__main__": main()', "\n")
 M = types.ModuleType("medir"); M.__file__ = str(Path(__file__).parent / "medir.py"); exec(compile(src, M.__file__, "exec"), M.__dict__)
 from inference.api import load_inference_model
 from inference.slicer2 import Slicer

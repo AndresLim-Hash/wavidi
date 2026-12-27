@@ -2,7 +2,7 @@
 import sys, types
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "motor"))
-src = (Path(__file__).parent / "medir.py").read_text(encoding="utf-8").replace("\nmain()\n", "\n")
+src = (Path(__file__).parent / "medir.py").read_text(encoding="utf-8").replace('\nif __name__ == "__main__": main()', "\n")
 M = types.ModuleType("m"); M.__file__ = str(Path(__file__).parent / "medir.py"); exec(compile(src, M.__file__, "exec"), M.__dict__)
 import numpy as np
 a, b = [], []

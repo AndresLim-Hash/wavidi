@@ -21,7 +21,7 @@ def casos(que):
     """(nombre, audio, [referencias]) con notas (inicio, fin, tono)."""
     if que == "voz":
         s = importlib.util.spec_from_loader("medir", loader=None); M = importlib.util.module_from_spec(s); M.__file__ = str(R / "pruebas/medir.py")
-        exec(compile((R / "pruebas/medir.py").read_text(encoding="utf8").replace("\nmain()\n", "\n"), "medir", "exec"), M.__dict__)
+        exec(compile((R / "pruebas/medir.py").read_text(encoding="utf8").replace('\nif __name__ == "__main__": main()', "\n"), "medir", "exec"), M.__dict__)
         yield from M.casos_voz(40)
     elif que == "saxo":
         B = R / "datos/bach10/Bach10-mf0-synth"
