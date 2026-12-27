@@ -61,7 +61,7 @@ Pruebas: recorridos de la ventana 184 bien (25 nuevos, con 400 casos de datos da
 - Deshacer y rehacer, bien. Al arrastrar el MIDI llegan 5 clips con 208, 250, 213, 60 y 122 notas, las que muestra WAVIDI. Guardar y reabrir lo conserva todo y Live cierra limpio.
 - El S (solo) de una pista que ha salido distinta tampoco vuelve; el de las demás, y el M, sí.
 
-Con el binario final, proyectos cruzados con las versiones 0.2.0 a 1.1.0: 36 bien. El validador de Steinberg y pluginval se pasaron a la 1.1.0, no a la 1.1.1.
+Con el binario final, proyectos cruzados con las versiones 0.2.0 a 1.1.0: 36 bien. En la copia instalada: validador de Steinberg, 47 de 47; pluginval al nivel 10, superado.
 
 ## Pendiente
 
