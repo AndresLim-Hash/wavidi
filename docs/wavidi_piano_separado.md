@@ -1,6 +1,6 @@
 # Afinar el piano con audio separado (27-12-2026)
 
-**Estado: la segunda vuelta, al 50 %, gana en canciones y casi arregla los eléctricos. Recomendada solo para canciones (tras separar); el piano solo seguiría con el modelo actual. Aún no está en WAVIDI.**
+**Estado: la segunda vuelta, al 50 %, gana en canciones y casi arregla los eléctricos. Está en WAVIDI desde la 1.2.0, solo para canciones (tras separar): `modelos/oido_piano.pt`, que es `pesos_b_50.pt`. El piano solo sigue con el modelo de serie.**
 
 Lo que sigue hasta «Segunda vuelta» es la primera.
 

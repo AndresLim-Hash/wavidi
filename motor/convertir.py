@@ -109,12 +109,12 @@ def transcribir(audio, sr: int, modo: str, idioma: str | None, avisar, avance=No
     import numpy as np
     from atm import modelos as m
 
-    def solo_contando(que: str, x):
+    def solo_contando(que: str, x, separado: bool):
         """Lo mismo que `solo`, contado paso a paso para la pantalla de conversión."""
         textos = {"voz": "Transcribiendo la voz", "piano": "Transcribiendo el piano", "bateria": "Transcribiendo la batería",
                   "guitarra": "Transcribiendo la guitarra", "bajo": "Transcribiendo el bajo", "saxo": "Transcribiendo el saxo"}
         va = avance.empezar(que, textos.get(que, "Transcribiendo sintes, cuerdas y vientos"))
-        pistas = (m.voz(x, sr, idioma, progreso=va) if que == "voz" else m.piano(x, sr, va) if que == "piano"
+        pistas = (m.voz(x, sr, idioma, progreso=va) if que == "voz" else m.piano(x, sr, va, separado) if que == "piano"
                   else m.alta_resolucion(x, sr, que, va) if que in ("guitarra", "bajo", "saxo")
                   else m.bateria(x, sr, va) if que == "bateria" else m.otros(x, sr, va))
         pistas = pistas if isinstance(pistas, list) else [pistas]
@@ -127,13 +127,13 @@ def transcribir(audio, sr: int, modo: str, idioma: str | None, avisar, avance=No
         avisar(a, texto)
         return lambda x: avisar(a + (b - a) * x, texto)
 
-    def solo(que: str, x, a: float, b: float):
+    def solo(que: str, x, a: float, b: float, separado: bool = False):
         if avance:
-            return solo_contando(que, x)
+            return solo_contando(que, x, separado)
         if que == "voz":
             return [m.voz(x, sr, idioma, progreso=tramo(a, b, "Transcribiendo la voz"))]
         if que == "piano":
-            return [m.piano(x, sr, tramo(a, b, "Transcribiendo el piano"))]
+            return [m.piano(x, sr, tramo(a, b, "Transcribiendo el piano"), separado)]
         if que in ("guitarra", "bajo", "saxo"):
             return [m.alta_resolucion(x, sr, que, tramo(a, b, "Transcribiendo: " + que))]
         if que == "bateria":
@@ -176,7 +176,7 @@ def transcribir(audio, sr: int, modo: str, idioma: str | None, avisar, avance=No
     pistas = []
     for i, k in enumerate(activos):
         a, b = 0.35 + 0.5 * i / len(activos), 0.35 + 0.5 * (i + 1) / len(activos)
-        pistas += solo(destino[k], stems[k], a, b)
+        pistas += solo(destino[k], stems[k], a, b, separado=True)
     pistas, vistos = [p for p in pistas if p.notas], {}
     for p in pistas:  # «otros» puede traer otra guitarra u otro piano
         vistos[p.nombre] = vistos.get(p.nombre, 0) + 1
