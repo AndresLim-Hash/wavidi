@@ -126,7 +126,7 @@ private:
         bool operator== (const DeLive&) const = default;
     };
     DeLive mirarLive() const;
-    bool conLive() const { return deLive.estado != Live::Estado::sinSenal || deLive.envio.isNotEmpty(); }
+    bool conLive() const { return deLive.estado != Live::Estado::sinSenal || deLive.ocupado || proc.mensajero.error().isNotEmpty(); }
     juce::String porQueNoClip() const;                // vacío si se puede convertir
     void pedirBorrar (const Sesion&);
     void preguntar (const juce::String& titulo, const juce::String& texto, const juce::String& si, std::function<void()>);

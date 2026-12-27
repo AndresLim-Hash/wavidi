@@ -154,5 +154,5 @@ juce::String Live::Mensajero::texto() const
     if (ocupado()) return n > 1 ? "Enviando a Live: " + juce::String (hechos + 1) + " de " + juce::String (n) : juce::String (u8 ("Enviando a Live…"));
     if (fallo.isNotEmpty()) return hechos > 0 ? "Enviadas " + juce::String (hechos) + " de " + juce::String (n) + " pistas. " + fallo : fallo;
     if (hechos == 0) return {};
-    return n > 1 ? juce::String (n) + " pistas nuevas en Live" : juce::String ("Clip creado en Live");
+    return n > 1 ? juce::String (n) + " pistas nuevas en Live, en la vista Session" : juce::String ("Clip creado en Live, en la vista Session");
 }

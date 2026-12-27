@@ -1065,7 +1065,7 @@ void Editor::refrescar()
     fiel.setEnabled (hay); cuantizado.setEnabled (hay && proc.puedeCuantizar());
     {
         const bool live = hay && conLive(), puedeEnviar = live && deLive.estado != Live::Estado::sinSenal && ! deLive.ocupado;
-        const juce::String destino = n > 1 ? u8 (" Crea una pista nueva por instrumento.") : u8 (" Va a la pista MIDI seleccionada, o a una nueva.");
+        const juce::String destino = n > 1 ? u8 (" Crea una pista nueva por instrumento, en la vista Session.") : u8 (" Va a la pista MIDI seleccionada, o a una nueva, en la vista Session.");
         const auto sinBend = u8 (" El pitch bend no viaja así: para llevarlo, arrastra el MIDI.");
         enviarFiel.setVisible (live); enviarCuant.setVisible (live);
         enviarFiel.setEnabled (puedeEnviar); enviarCuant.setEnabled (puedeEnviar && proc.puedeCuantizar());
@@ -1248,7 +1248,7 @@ std::vector<Guide::Step> Editor::pasos (int s)
                                         "Igualar volumen hace que los dos suenen igual de fuerte, para no confundir más alto con mejor. El MIDI suena con un sonido sencillo: en tu DAW sonará con tus instrumentos.") };
         default: return { paso ("LLEVAR AL DAW", "Arrastra un MIDI a tu proyecto. El fiel guarda los tiempos y la fuerza reales, al tempo que tenga tu proyecto. El cuantizado ajusta las notas a la rejilla.", zona (zonaLlevar), "Un clic lo guarda donde elijas.",
                                 "Estos dos llevan todas las pistas. En Live, suéltalos en el hueco vacío a la altura de los clips: más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta. Para una sola, arrastra las fichas de su fila."),
-                          paso ("ENVIAR A LIVE", "Con MASTER LINK en tu proyecto de Live, aquí salen dos botones que crean los clips MIDI sin arrastrar: una pista nueva por instrumento o, si solo hay uno, en la pista MIDI seleccionada.", [this] { return enviarFiel.isVisible() ? enviarFiel.getBounds().getUnion (enviarCuant.getBounds()) : R (zonaLlevar); }, "",
+                          paso ("ENVIAR A LIVE", "Con MASTER LINK en tu proyecto de Live, aquí salen dos botones que crean los clips MIDI sin arrastrar: una pista nueva por instrumento o, si solo hay uno, en la pista MIDI seleccionada. Van a la vista Session.", [this] { return enviarFiel.isVisible() ? enviarFiel.getBounds().getUnion (enviarCuant.getBounds()) : R (zonaLlevar); }, "",
                                 "El pitch bend no viaja así. Si lo necesitas, arrastra el MIDI."),
                           paso ("LA REJILLA", "Elige a qué figura se ajustan las notas del cuantizado, y cuánto se acercan: al 100 % caen justo encima, y con menos conservan parte de su sitio.", [this] { return division.getBounds().getUnion (ajuste.getBounds()); }, "",
                                 "En automática, WAVIDI decide pulso a pulso entre semicorcheas y tresillos.") };

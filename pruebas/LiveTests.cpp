@@ -225,9 +225,11 @@ int pruebaLive (const juce::File& salida, const juce::File& json)
         live.clips = 0; live.fallaEn = 1; b (e, "Enviar fiel").triggerClick(); live.hasta ([&] { return q.mensajero.error().isNotEmpty(); }, 5000); live.hasta ([] { return false; }, 300);
         ver (e, "enviar_mal.png"); ok (q.mensajero.error().isNotEmpty(), "y si falla, se dice");
         // Se quita MASTER LINK: el panel vuelve a ser el de siempre.
-        q.bend = 12; q.mensajero.olvidar();
+        live.fallaEn = -1; b (e, "Enviar cuant.").triggerClick(); live.hasta ([&] { return q.mensajero.bien(); }, 8000);
+        ok (q.mensajero.bien(), "y repetirlo funciona");
         ok (esperar ([&] { return ! b (e, "Enviar fiel").isVisible(); }, 15000) && ! b (e, "Clip de Live").isEnabled() && b (e, "Clip de Live").getTooltip().contains ("MASTER LINK"), "sin señal, los botones se van y el del clip dice qué falta");
         ver (e, "sin_senal.png");
+        ok (! e.superficie().getChildren().isEmpty() && ! b (e, "Enviar fiel").isEnabled(), "y lo enviado antes no los deja a la vista");
     }
     std::cout << (fallos ? "FALLOS: " : "TODO CORRECTO ") << fallos << std::endl;
     return fallos ? 1 : 0;
