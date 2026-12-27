@@ -1,0 +1,21 @@
+﻿MASTER LINK
+Dispositivo de Max for Live que lee tu proyecto de Ableton Live y se lo cuenta a los plugins Blackpanda.
+Hace falta Max for Live (viene con Live Suite).
+
+CÓMO SE USA
+1. En el navegador de Live, busca MASTER LINK. Está en la categoría Max for Live.
+2. Ponlo en una pista MIDI. Con uno por proyecto basta para todos los plugins.
+3. En ACORDES y BOMBO elige la pista MIDI de cada uno, o déjalos en Auto.
+
+QUÉ HACE CADA PLUGIN CON ÉL
+VocalChief: sigue la escala y los acordes de Live.
+WAVIDI: convierte el clip de audio seleccionado y crea los clips MIDI en Live.
+Reanima: sigue la escala de Live, con SYNC DAW.
+
+Por sí solo no cambia nada de tu proyecto: solo escribe en él cuando pulsas un botón de un plugin.
+
+SI NO SALE EN LIVE
+Arrastra «MASTER LINK.amxd», de esta misma carpeta, a una pista MIDI o a tu User Library.
+
+AL DESINSTALAR
+Se queda en tu User Library, porque lo comparten varios plugins. Si no usas ninguno, bórralo desde el navegador de Live.

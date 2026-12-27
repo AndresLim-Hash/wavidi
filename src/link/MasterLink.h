@@ -13,7 +13,10 @@
 
 namespace masterlink
 {
-inline constexpr int protocolVersion = 1, firstPort = 47800, numPorts = 16;
+#ifndef MASTERLINK_FIRST_PORT
+ #define MASTERLINK_FIRST_PORT 47800      // las pruebas usan otro: así no hablan con un Live abierto
+#endif
+inline constexpr int protocolVersion = 1, firstPort = MASTERLINK_FIRST_PORT, numPorts = 16;
 
 /** La escala de Live. `mask`: 12 bits relativos a la tónica. */
 struct Key

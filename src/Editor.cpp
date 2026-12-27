@@ -1033,7 +1033,7 @@ void Editor::refrescar()
         {
             b->setEnabled (! activa && deLive.estado == Live::Estado::listo);
             b->setToggleState (b->isEnabled(), juce::dontSendNotification);
-            b->setTooltip (activa ? u8 ("Espera a que termine la conversión") : deLive.estado == Live::Estado::listo ? u8 ("Convierte el clip seleccionado en Live, solo el trozo que usa: ") + deLive.clip : porQueNoClip());
+            b->setTooltip (activa ? u8 ("Espera a que termine la conversión") : deLive.estado == Live::Estado::listo ? u8 ("Convierte el clip seleccionado en Live, solo el trozo que usa: ") + deLive.clip : porQueNoClip() + (deLive.estado == Live::Estado::sinSenal ? u8 (". Se instala con WAVIDI: búscalo en el navegador de Live") : juce::String()));
         }
     }
     pestanas[0].setToggleState (! notas, juce::dontSendNotification);
@@ -1202,7 +1202,7 @@ std::vector<Guide::Step> Editor::pasos (int s)
     {
         case secCabecera: return {
             paso ("TU AUDIO", "Abre un archivo o suéltalo en cualquier parte de la ventana. Al soltarlo, la conversión empieza sola.", zona (zonaArchivo)),
-            paso ("CLIP DE LIVE", "Convierte el clip de audio que tengas seleccionado en Ableton Live, solo el trozo que usa y con su tempo.", [this] { return clip.getBounds(); }, "Pon antes MASTER LINK en una pista MIDI del proyecto.",
+            paso ("CLIP DE LIVE", "Convierte el clip de audio que tengas seleccionado en Ableton Live, solo el trozo que usa y con su tempo.", [this] { return clip.getBounds(); }, "Pon antes MASTER LINK en una pista MIDI del proyecto. Se instala con WAVIDI: búscalo en el navegador de Live.",
                   "Si está apagado, deja el ratón encima: te dice qué falta."),
             paso ("QUÉ SUENA", "Dile qué hay en el audio. En Automático lo decide WAVIDI. Si es un solo instrumento, elígelo: usa directamente su especialista y acierta más.", zona ({ 712, 10, 246, 34 }), "",
                   "Canción completa separa los instrumentos y da una pista de cada uno."),

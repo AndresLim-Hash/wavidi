@@ -52,6 +52,8 @@ Copy-Item "$art\Standalone\WAVIDI.exe" "$stage\App" -Force
 New-Item -ItemType Directory -Force "$stage\CLAP" | Out-Null; Copy-Item "$art\CLAP\WAVIDI.clap" "$stage\CLAP" -Force
 foreach ($dir in 'Manual', 'VST3\WAVIDI.vst3\Contents\Resources') { New-Item -ItemType Directory -Force "$stage\$dir" | Out-Null; Copy-Item "$root\docs\manual\*.pdf" "$stage\$dir" -Force }
 [IO.File]::WriteAllText("$stage\licencia.txt", (Get-Content "$root\LICENCIAS_TERCEROS.md" -Raw -Encoding UTF8), (New-Object Text.UTF8Encoding $true))
+# La fecha del dispositivo decide si se cambia el que ya haya en Live: la suya, no la de cuando git lo escribio.
+(Get-Item "$root\herramientas_instalador\master_link\MASTER LINK.amxd").LastWriteTime = [datetime] (Get-Content "$root\herramientas_instalador\master_link\fecha.txt").Trim()
 if ($SoloPreparar) { Write-Output "Preparado en $stage"; return }
 
 & $iscc /Q "/DVersion=$version" "/DVersionPython=$versionPython" "/DOrigen=$stage" "/DSalida=$out" "/DCompresion=$Compresion" "$root\herramientas_instalador\wavidi.iss"

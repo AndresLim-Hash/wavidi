@@ -34,7 +34,7 @@ La columna 1.1.1 se midió con la 1.1.0; el motor es el mismo. Las canciones son
 En la primera pasada, con el PC saturado por las conversiones, fallaron seis comprobaciones (tres de fluidez al arrastrar y tres por ondas que aún no se habían leído). Repetidas con el PC libre, pasan todas.
 
 ## Pendiente
-- El instalador: irá junto con lo de MASTER LINK (rama `master-link`), que también lleva la 1.2.0. Sin instalar ni probar en Live.
+- Probarlo como VST3 dentro de Live.
 - Mac: los guiones ya copian el modelo nuevo, sin probar.
 
 ## Vuelta atrás
@@ -51,3 +51,5 @@ WAVIDI habla con Ableton Live a través de MASTER LINK (dispositivo Max for Live
 Límites: 8192 notas y 4096 pulsos por clip. El cuantizado puede empezar desplazado respecto al clip si el compás detectado empieza en otro punto. Los clips van siempre a Session.
 
 Código: `src/Live.*` y `src/link/MasterLink.*` (copia de `MasterLink/receptor`). Prueba: `AtmTests live`.
+
+El instalador lleva el dispositivo (`herramientas_instalador/master_link`, copia de `MasterLink/instalador`): queda en la carpeta de WAVIDI y en la User Library de Live. Esa copia la comparten varios plugins: no se quita al desinstalar y solo se cambia por una más nueva. En Mac está puesto en los guiones, sin probar.

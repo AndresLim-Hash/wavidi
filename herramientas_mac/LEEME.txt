@@ -22,6 +22,7 @@ DÓNDE QUEDA CADA COSA
   AU:   /Library/Audio/Plug-Ins/Components/WAVIDI.component
   CLAP: /Library/Audio/Plug-Ins/CLAP/Blackpanda/WAVIDI.clap
   Programa suelto, guías y desinstalador: /Applications/Blackpanda/WAVIDI
+  MASTER LINK, para Ableton Live con Max for Live: en tu User Library. Búscalo en el navegador de Live.
   Motor y modelos: ~/Library/Application Support/Blackpanda/WAVIDI
   Tus conversiones: Documentos/Blackpanda/WAVIDI
 

@@ -3,6 +3,7 @@
 #ifndef Version
   #error Falta /DVersion
 #endif
+#define MasterLink SourcePath + "master_link"
 #define Yptf "vendor\YourMT3\amt\logs\2024\mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops\checkpoints"
 
 [Setup]
@@ -278,5 +279,7 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if CurPageID = wpFinished then WizardForm.FinishedLabel.Caption := CustomMessage('Done');
+  if CurPageID = wpFinished then WizardForm.FinishedLabel.Caption := CustomMessage('Done') + CustomMessage('DoneMasterLink');
 end;
+
+#include "master_link\masterlink.iss"

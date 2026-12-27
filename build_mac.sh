@@ -110,6 +110,13 @@ A="$STAGE/app$CASA"
 ditto "$APP" "$A/WAVIDI.app"
 cp docs/manual/*.pdf "$A/Manual/"
 cp LICENCIAS_TERCEROS.md "$A/Licencias.txt"
+mkdir -p "$A/MASTER LINK" "$STAGE/scripts_app"
+L=herramientas_instalador/master_link
+cp "$L/MASTER LINK.amxd" "$L/LEEME.txt" "$A/MASTER LINK/"
+touch -t "$(tr -d ' :\r\n-' < "$L/fecha.txt" | cut -c1-12)" "$A/MASTER LINK/MASTER LINK.amxd"   # su fecha: no sustituye a uno más nuevo
+cp "$L/postinstall_mac.sh" "$STAGE/scripts_app/master_link"
+printf '#!/bin/sh\n"$(dirname "$0")/master_link" "%s/MASTER LINK/MASTER LINK.amxd"\nexit 0\n' "$CASA" > "$STAGE/scripts_app/postinstall"
+chmod +x "$STAGE/scripts_app/"*
 cp herramientas_mac/preparar.sh "$A/Preparar WAVIDI.command"
 cp herramientas_mac/requisitos.txt herramientas_mac/requisitos_yourmt3.txt "$A/Motor/"
 cp motor/convertir.py motor/yourmt3.py motor/preparar_yourmt3.py "$A/Motor/motor/"
@@ -173,7 +180,7 @@ make_component() {
 make_component vst3 com.blackpanda.wavidi.vst3 "$STAGE/scripts"
 make_component au com.blackpanda.wavidi.au
 make_component clap com.blackpanda.wavidi.clap
-make_component app com.blackpanda.wavidi.app
+make_component app com.blackpanda.wavidi.app "$STAGE/scripts_app"
 
 cat > "$STAGE/resources/bienvenida.html" <<EOF
 <html><body style="font-family:-apple-system,Helvetica;font-size:13px">
@@ -184,6 +191,7 @@ cat > "$STAGE/resources/bienvenida.html" <<EOF
 <li><b>Audio Unit</b> en /Library/Audio/Plug-Ins/Components</li>
 <li><b>CLAP</b> en /Library/Audio/Plug-Ins/CLAP/Blackpanda</li>
 <li>El <b>programa suelto</b>, las guías y el desinstalador en /Applications/Blackpanda/WAVIDI</li>
+<li><b>MASTER LINK</b>, el dispositivo de Max for Live, en tu User Library: búscalo en el navegador de Live</li>
 </ul>
 <p><b>Al terminar, abre «Preparar WAVIDI»</b>, en esa última carpeta. Descarga el motor y los modelos, unos 2 GB. Sin ese paso WAVIDI se abre, pero no convierte. Hace falta un Mac con Apple Silicon y macOS 14 o posterior.</p>
 </body></html>
@@ -201,7 +209,7 @@ EOF
     <choice id="vst3" title="VST3" description="Para Ableton Live, Cubase, Studio One, Reaper, FL Studio…"><pkg-ref id="com.blackpanda.wavidi.vst3"/></choice>
     <choice id="au" title="Audio Unit (AU)" description="Para Logic Pro, GarageBand y Ableton Live (si usas AU)."><pkg-ref id="com.blackpanda.wavidi.au"/></choice>
     <choice id="clap" title="CLAP" description="Para Bitwig, Reaper y otros DAW con CLAP."><pkg-ref id="com.blackpanda.wavidi.clap"/></choice>
-    <choice id="app" title="Programa, motor y guías" description="WAVIDI sin DAW, «Preparar WAVIDI», las guías y el desinstalador." enabled="false" selected="true"><pkg-ref id="com.blackpanda.wavidi.app"/></choice>
+    <choice id="app" title="Programa, motor y guías" description="WAVIDI sin DAW, «Preparar WAVIDI», las guías, MASTER LINK para Ableton Live y el desinstalador." enabled="false" selected="true"><pkg-ref id="com.blackpanda.wavidi.app"/></choice>
 EOF
     for id in vst3 au clap app; do echo "    <pkg-ref id=\"com.blackpanda.wavidi.$id\" version=\"$VERSION\">$id.pkg</pkg-ref>"; done
     echo '</installer-gui-script>'

@@ -88,7 +88,7 @@ clap_juce_extensions_plugin(TARGET AudioToMidi
 juce_add_console_app(AtmTests PRODUCT_NAME "AtmTests")
 target_sources(AtmTests PRIVATE pruebas/HostTests.cpp pruebas/OndaTests.cpp pruebas/AfinacionTests.cpp pruebas/EdicionTests.cpp pruebas/FlujoTests.cpp pruebas/ControlesTests.cpp pruebas/AguanteTests.cpp pruebas/LiveTests.cpp pruebas/ArrastreWindows.cpp ${ATM_SOURCES})
 target_compile_options(AtmTests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
-target_compile_definitions(AtmTests PRIVATE ${ATM_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 NOMINMAX
+target_compile_definitions(AtmTests PRIVATE ${ATM_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 NOMINMAX MASTERLINK_FIRST_PORT=47900
     JucePlugin_Name="WAVIDI" JucePlugin_VersionString="${PROJECT_VERSION}")
 target_link_libraries(AtmTests PRIVATE juce::juce_audio_utils $<$<PLATFORM_ID:Windows>:shell32>
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

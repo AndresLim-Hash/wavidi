@@ -5,9 +5,9 @@
    Se niega en una carpeta con cosas ajenas; sustituye una 0.8.0 suelta y la guarda; se instala encima de una 0.9.0; convierte sin
    poder escribir en su carpeta, como en Archivos de programa; y al desinstalar no deja nada suyo ni toca lo de los demás.
    La carpeta tiene que ser nueva: al terminar bien se borra. Hacen falta 8 GB libres y unos diez minutos. #>
-param([Parameter(Mandatory)] [string] $Carpeta, [string] $Audio = '')
+param([Parameter(Mandatory)] [string] $Carpeta, [string] $Audio = '', [string] $Raiz = (Split-Path $PSScriptRoot))
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$raiz = Split-Path $PSScriptRoot; $app = "$Carpeta\app"; $fallos = 0; $yo = '*' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$app = "$Carpeta\app"; $fallos = 0; $yo = '*' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $exe = (Get-ChildItem "$raiz\dist\Instalar WAVIDI *.exe" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
 if (Test-Path $Carpeta) { throw "$Carpeta ya existe: aqui se borra al terminar, asi que tiene que ser nueva." }
 
@@ -30,6 +30,9 @@ $t = Get-Date; $c = Instala $app 'primera.txt'; $n = Archivos; $s = [int]((Get-D
 Ok ($c -eq 0 -and (Version "$Carpeta\VST3\Blackpanda\WAVIDI.vst3") -like "$nueva*") "instala en $s s: $n archivos del motor y el plugin $(Version "$Carpeta\VST3\Blackpanda\WAVIDI.vst3")"
 Ok (-not (Test-Path "$Carpeta\VST3\WAVIDI.vst3") -and (Version "$Carpeta\copia_anterior\WAVIDI.vst3") -like '0.8.0*') 'retira la 0.8.0 suelta, y la guarda antes'
 Ok ((Version "$Carpeta\CLAP\Blackpanda\WAVIDI.clap" $true) -eq 'esta' -and (Get-ChildItem "$app\Manual\*.pdf").Count -eq 2) 'pone tambien el CLAP y las dos guias'
+$link = "$Carpeta\User Library\Presets\MIDI Effects\Max MIDI Effect\MASTER LINK.amxd"; $bueno = (Get-FileHash "$PSScriptRoot\..\herramientas_instalador\master_link\MASTER LINK.amxd").Hash
+Ok ((Get-FileHash $link).Hash -eq $bueno -and (Get-FileHash "$app\MASTER LINK\MASTER LINK.amxd").Hash -eq $bueno -and (Test-Path "$app\MASTER LINK\LEEME.txt")) 'pone MASTER LINK en la biblioteca de Live y en su carpeta'
+Set-Content $link 'uno mas viejo'; (Get-Item $link).LastWriteTime = [datetime] '2026-01-01'
 # El programa suelto, abierto de verdad: tiene que sacar su ventana, seguir vivo y cerrarse solo cuando se le pide.
 $p = Start-Process "$app\WAVIDI.exe" -PassThru; $null = $p.Handle
 for ($i = 0; $i -lt 60 -and -not $p.HasExited -and -not $p.MainWindowTitle; ++$i) { Start-Sleep -Milliseconds 250; $p.Refresh() }
@@ -43,6 +46,10 @@ Remove-Item "$Carpeta\VST3\Blackpanda\WAVIDI.vst3" -Recurse -Force; Copy-Item "$
 $c = Instala $app 'encima.txt'
 Ok ($c -eq 0 -and (Archivos) -eq $n) "encima de la anterior queda igual, sin restos suyos ($(Archivos) archivos)"
 Ok ((Version "$Carpeta\VST3\Blackpanda\WAVIDI.vst3") -like "$nueva*" -and (Version "$Carpeta\copia_anterior\WAVIDI.vst3") -like '0.9.0*') 'la 0.9.0 pasa a la nueva, y queda guardada'
+Ok ((Get-FileHash $link).Hash -eq $bueno) 'un MASTER LINK mas viejo se actualiza'
+Set-Content $link 'uno mas nuevo'; (Get-Item $link).LastWriteTime = (Get-Date).AddDays(1)
+$c = Instala $app 'tercera.txt'
+Ok ($c -eq 0 -and (Get-Content $link) -eq 'uno mas nuevo') 'uno mas nuevo se respeta'
 
 icacls $app /deny "${yo}:(OI)(CI)(WD,AD,WEA,WA,DC)" /T /C /Q | Out-Null
 $protegida = try { Set-Content "$app\motor\x.txt" 'x'; $false } catch { $true }
@@ -63,5 +70,6 @@ $c = (Start-Process (Get-ChildItem "$app\unins*.exe" | Select-Object -Last 1).Fu
 for ($i = 0; $i -lt 90 -and (Get-ChildItem $app -Force).Count -gt 1; ++$i) { Start-Sleep 1 }
 Ok ($c -eq 0 -and ((Get-ChildItem $app -Force).Name -join ',') -eq 'mis notas.txt') "al desinstalar solo queda lo que no era suyo: $((Get-ChildItem $app -Force).Name -join ', ')"
 Ok (((Get-ChildItem "$Carpeta\VST3\Blackpanda").Name -join ',') -eq 'Otro.vst3' -and -not (Test-Path "$Carpeta\CLAP\Blackpanda\WAVIDI.clap") -and (Test-Path "$Carpeta\copia_anterior\WAVIDI.vst3")) 'quita su plugin, deja los demas, y la copia de la version anterior sigue ahi'
+Ok (Test-Path $link) 'MASTER LINK sigue en la biblioteca de Live: lo comparten otros plugins'
 Ok ((Rastro) -eq $antes) 'el registro y la lista de programas estan como antes'
 if ($fallos -eq 0) { Remove-Item $Carpeta -Recurse -Force; 'TODO CORRECTO 0' } else { "FALLOS: $fallos (los registros quedan en $Carpeta)"; exit 1 }
