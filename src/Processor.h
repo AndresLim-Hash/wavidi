@@ -122,7 +122,6 @@ public:
     void conectarLive();
     Live::Estado estadoLive() const;
     masterlink::Clip clipLive() const;           // el seleccionado en Live
-    juce::String convertirClip();                // vacío, o por qué no se puede
     /** Las notas de ahora, a Live. pista = -1: todas. Se sigue en «mensajero». */
     void enviarALive (bool cuantizado, int pista = -1);
     /** El clip de Live del que salen las notas, si salieron de uno. */

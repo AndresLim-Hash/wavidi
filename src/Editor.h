@@ -114,7 +114,20 @@ private:
     void pintarEncima (juce::Graphics&);
     void pintarInicio (juce::Graphics&);
     void elegir();
-    void pedirConvertir (const juce::File&);          // si hay correcciones y no se han podido guardar, pregunta antes
+    void pedirConvertir (const juce::File&, std::optional<Live::Origen> = {});          // si hay correcciones y no se han podido guardar, pregunta antes
+    void pedirClip();                                 // el clip de audio seleccionado en Live
+    void enviar (bool cuantizado);                    // las notas, a pistas de Live
+    /** Lo que se sabe de Live, para no redibujar si no cambia. */
+    struct DeLive
+    {
+        Live::Estado estado = Live::Estado::sinSenal;
+        juce::String clip, envio;                     // qué clip hay seleccionado y cómo va lo último que se ha enviado
+        bool ocupado = false;
+        bool operator== (const DeLive&) const = default;
+    };
+    DeLive mirarLive() const;
+    bool conLive() const { return deLive.estado != Live::Estado::sinSenal || deLive.envio.isNotEmpty(); }
+    juce::String porQueNoClip() const;                // vacío si se puede convertir
     void pedirBorrar (const Sesion&);
     void preguntar (const juce::String& titulo, const juce::String& texto, const juce::String& si, std::function<void()>);
     void menuTempo (int eleccion);
@@ -148,7 +161,7 @@ private:
     juce::DrawableButton atras { "Deshacer", juce::DrawableButton::ImageOnButtonBackground }, adelante { "Rehacer", juce::DrawableButton::ImageOnButtonBackground };
     juce::TextButton volver;
     bool conRecientes = false;                        // la pantalla de inicio enseña la lista
-    juce::TextButton abrir, abrirGrande, verDetalle, convertir, ayudaBoton { "?" }, pestanas[3], seguir, menos, mas, todo, bends[4], quitar;
+    juce::TextButton abrir, abrirGrande, clip, clipGrande, enviarFiel, enviarCuant, verDetalle, convertir, ayudaBoton { "?" }, pestanas[3], seguir, menos, mas, todo, bends[4], quitar;
     juce::ComboBox modo, pistaVista, verComo, tempo, division;
     Mando ajuste { "Ajuste", 0.0, 100.0, 0.5 };
     HelpDot puntos[4] { HelpDot (Theme::accent), HelpDot (Theme::accent2), HelpDot (Theme::good), HelpDot (Theme::accent) };
@@ -175,6 +188,8 @@ private:
     juce::String detalleAudio;
     float nivel[2] {}, ondaVista = -1.0f;   // cuánta onda se había leído al dibujarla
     int segundoVisto = -1;
+    DeLive deLive;
+    juce::uint32 liveMirado = 0;
     double bpmVisto = 0.0;
     struct Ajuste { int bend = 0; double tempo = -1.0; Exportador::Cuantizacion cuant; Ver ver = Ver::detectado; bool operator== (const Ajuste&) const = default; } ajusteVisto;   // con los que se leyó el MIDI que se ve
     juce::String soltable;                            // lo que dice el letrero mientras se arrastra un audio por encima; vacío = nada

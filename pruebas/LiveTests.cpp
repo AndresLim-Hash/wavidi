@@ -138,7 +138,7 @@ int pruebaLive (const juce::File& salida, const juce::File& json)
         enSitio = enSitio && e.nombre == q.nombre && std::abs (e.notas.front().start - q.notas.front().inicio * 1.5) < 0.002 && std::abs (std::remainder (e.pulsos, p.rejilla().compas)) < 1.0e-6 && e.pulsos == fiel[0].pulsos;
         for (const auto& n : e.notas) enSitio = enSitio && n.start >= 0 && n.length > 0 && n.start + n.length <= e.pulsos + 1.0e-6;
     }
-    ok (enSitio && suma + 5 >= total && suma <= total, "en pulsos del proyecto (90), todas iguales de largas y acabando en compás: " + juce::String (suma) + " de " + juce::String (total));
+    ok (enSitio && suma + 5 >= total && suma <= total, "en pulsos del proyecto (90), todas iguales de largas y con compases enteros: " + juce::String (suma) + " de " + juce::String (total));
     bool deCuarto = true;
     for (const auto& e : Live::envios (p.midi (true), 0)) for (const auto& n : e.notas) deCuarto = deCuarto && std::abs (std::remainder (n.start * 12.0, 1.0)) < 0.02;
     ok (deCuarto, "el cuantizado cae en la rejilla");
@@ -155,7 +155,7 @@ int pruebaLive (const juce::File& salida, const juce::File& json)
     ok (de.deLive() == Live::Origen { 120.0, 2 } && std::abs (Live::envios (de.midi (false), 0)[0].pulsos / fiel[0].pulsos - 120.0 / 90.0) < 0.12, "de un clip con warp, manda el tempo del clip");
 
     // La conversación.
-    ok (p.estadoLive() == Estado::sinSenal && p.convertirClip().isNotEmpty(), "sin conectar no hay nada");
+    ok (p.estadoLive() == Estado::sinSenal && p.clipLive().path.empty(), "sin conectar no hay nada");
     p.enviarALive (false); ok (! p.mensajero.ocupado() && p.mensajero.error().isNotEmpty(), "sin MASTER LINK, error al momento");
     p.conectarLive();
     const auto rec = masterlink::Receiver::shared();
@@ -180,8 +180,55 @@ int pruebaLive (const juce::File& salida, const juce::File& json)
     Osc ("/ml/clip").i (1).s ("Voz").s (audio.getFullPathName().toStdString()).i (1).f (1.0f).f (2.5f).f (100.0f).f (0.0f).dar (*rec);
     live.atender();
     ok (p.estadoLive() == Estado::listo && p.clipLive().name == "Voz", "el clip seleccionado llega");
-    ok (p.convertirClip().isEmpty() && p.conversion.activa() && p.ultimoAudio.getFileName() == "Voz.wav", "se convierte su tramo");
-    p.conversion.cancelar();
+
+    // Los botones, en la ventana.
+    auto clip = [&] (int tipo, const juce::String& nombre, const juce::File& f, float a0, float b0) { Osc ("/ml/clip").i (tipo).s (nombre.toStdString()).s (f == juce::File() ? "" : f.getFullPathName().toStdString()).i (1).f (a0).f (b0).f (100.0f).f (0.0f).dar (*rec); };
+    auto ver = [&] (Editor& e, const char* nombre) { captura (e, salida.getChildFile (nombre)); };
+    auto abrirVentana = [] (Procesador& x) { std::unique_ptr<juce::AudioProcessorEditor> v (x.createEditor()); v->setSize (1200, 780); v->addToDesktop (0); v->setTopLeftPosition (-3000, 0); v->setVisible (true); return v; };
+    auto b = [&] (Editor& e, const char* t) -> juce::TextButton&
+    {
+        static juce::TextButton nada;
+        for (auto* c : e.superficie().getChildren()) if (auto* x = dynamic_cast<juce::TextButton*> (c); x != nullptr && x->getButtonText() == t && (x->isVisible() || juce::String (t) == "Enviar fiel")) return *x;
+        ok (false, "falta el botón " + juce::String (t)); return nada;
+    };
+    live.callado = false; live.fallaEn = -1; live.pedido.clear();
+    {
+        Procesador q; auto v = abrirVentana (q); auto& e = dynamic_cast<Editor&> (*v);
+        live.hasta ([&] { return b (e, "Clip de Live").isEnabled(); }, 1500);
+        ok (b (e, "Clip de Live").isEnabled() && ! b (e, "Enviar fiel").isVisible(), "al empezar, con clip: se puede convertir y no hay nada que enviar");
+        ver (e, "inicio_listo.png");
+        clip (2, "Notas", {}, 0, 1); live.hasta ([&] { return ! b (e, "Clip de Live").isEnabled(); }, 1500);
+        ok (! b (e, "Clip de Live").isEnabled() && b (e, "Clip de Live").getTooltip().contains ("ya es MIDI"), "con un clip MIDI se apaga y lo explica");
+        ver (e, "inicio_midi.png");
+        clip (1, "Voz", {}, 0, 1); live.hasta ([] { return false; }, 400);
+        ok (! b (e, "Clip de Live").isEnabled() && b (e, "Clip de Live").getTooltip().contains ("No se encuentra"), "sin archivo, también");
+        clip (1, "Voz", audio, 9.0f, 12.0f); live.hasta ([&] { return b (e, "Clip de Live").isEnabled(); }, 1500);
+        b (e, "Clip de Live").triggerClick(); live.hasta ([] { return false; }, 300);
+        ok (! q.conversion.activa(), "un clip que no toca su audio no se convierte"); ver (e, "inicio_error.png");
+        clip (1, "Voz", audio, 1.0f, 2.5f); live.hasta ([] { return false; }, 400);
+        b (e, "Clip de Live").triggerClick(); live.hasta ([&] { return q.conversion.activa(); }, 1500);
+        ok (q.conversion.activa() && q.ultimoAudio.getFileName() == "Voz.wav" && ! b (e, "Clip de Live").isEnabled(), "se convierte su tramo, y mientras tanto se apaga");
+        q.conversion.cancelar();
+    }
+    {
+        Procesador q; abrir (q); auto v = abrirVentana (q); auto& e = dynamic_cast<Editor&> (*v);
+        live.hasta ([&] { return b (e, "Enviar fiel").isVisible(); }, 1500);
+        ok (b (e, "Enviar fiel").isEnabled() && b (e, "Enviar cuant.").isEnabled(), "con notas y MASTER LINK salen los de enviar");
+        ver (e, "enviar_antes.png"); live.pedido.clear();
+        juce::StringArray debeCuant;
+        for (const auto& x : Live::envios (q.midi (true), 2)) { debeCuant.add ("track " + x.nombre); debeCuant.add ("clip " + x.nombre + " " + juce::String (x.notas.size())); }
+        b (e, "Enviar cuant.").triggerClick(); live.hasta ([&] { return q.mensajero.ocupado(); }, 1000);
+        esperar ([] { return false; }, 250);                // sin atender: se ve a medias
+        ok (! b (e, "Enviar fiel").isEnabled(), "mientras envía, no se puede repetir"); ver (e, "enviar_durante.png");
+        live.hasta ([&] { return ! q.mensajero.ocupado(); }, 8000); live.hasta ([] { return false; }, 300);
+        ok (q.mensajero.bien() && live.pedido == debeCuant && b (e, "Enviar fiel").isEnabled(), "llegan todas: " + live.pedido.joinIntoString (", ") + " / " + q.mensajero.texto() + q.mensajero.error() + (b (e, "Enviar fiel").isEnabled() ? "" : " apagado")); ver (e, "enviar_bien.png");
+        live.clips = 0; live.fallaEn = 1; b (e, "Enviar fiel").triggerClick(); live.hasta ([&] { return q.mensajero.error().isNotEmpty(); }, 5000); live.hasta ([] { return false; }, 300);
+        ver (e, "enviar_mal.png"); ok (q.mensajero.error().isNotEmpty(), "y si falla, se dice");
+        // Se quita MASTER LINK: el panel vuelve a ser el de siempre.
+        q.bend = 12; q.mensajero.olvidar();
+        ok (esperar ([&] { return ! b (e, "Enviar fiel").isVisible(); }, 15000) && ! b (e, "Clip de Live").isEnabled() && b (e, "Clip de Live").getTooltip().contains ("MASTER LINK"), "sin señal, los botones se van y el del clip dice qué falta");
+        ver (e, "sin_senal.png");
+    }
     std::cout << (fallos ? "FALLOS: " : "TODO CORRECTO ") << fallos << std::endl;
     return fallos ? 1 : 0;
 }

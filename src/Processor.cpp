@@ -415,15 +415,6 @@ void Procesador::conectarLive() { if (live == nullptr) live = masterlink::Receiv
 masterlink::Clip Procesador::clipLive() const { return live != nullptr ? live->info().clip : masterlink::Clip(); }
 Live::Estado Procesador::estadoLive() const { return Live::estado (live != nullptr && live->alive(), clipLive()); }
 
-juce::String Procesador::convertirClip()
-{
-    const auto c = clipLive();
-    if (estadoLive() != Live::Estado::listo) return u8 ("No hay un clip de audio seleccionado en Live");
-    const auto a = Live::audio (c, Live::carpetaClips());
-    if (a.error.isEmpty()) convertir (a.archivo, Live::origen (c));
-    return a.error;
-}
-
 void Procesador::enviarALive (bool cuantizado, int pista)
 {
     mensajero.enviar (audioResultado.getFileNameWithoutExtension(), Live::envios (midi (cuantizado, pista), origenLive ? origenLive->semitonos : 0));

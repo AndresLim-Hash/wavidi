@@ -7,7 +7,7 @@ namespace
 {
 using R = juce::Rectangle<int>;
 constexpr int abajo = 628, altoPanel = 140;
-const R zonaArchivo { 224, 10, 392, 34 }, zonaTodo { 12, 62, 1176, abajo - 70 }, zonaVista { 12, 94, 1176, abajo - 102 };
+const R zonaArchivo { 224, 10, 484, 34 }, zonaTodo { 12, 62, 1176, abajo - 70 }, zonaVista { 12, 94, 1176, abajo - 102 };
 const R zonaTempo { 12, abajo, 330, altoPanel }, zonaEscucha { 350, abajo, 300, altoPanel }, zonaLlevar { 658, abajo, 530, altoPanel };
 const R zonaMedidores { zonaEscucha.getRight() - 88, abajo + 44, 76, 16 };
 
@@ -142,12 +142,13 @@ Editor::Editor (Procesador& p)
     fichaMotor.setBounds (250, 110, 700, 420);
     sesiones.mirar();
     boton (abrir, "Abrir audio…", { 507, 14, 104, 26 }, "Elige un audio del disco. También puedes soltarlo en cualquier parte de la ventana", [this] { elegir(); });
+    boton (clip, "Clip de Live", { 616, 14, 87, 26 }, "", [this] { pedirClip(); });
     for (int i = 0; i < (int) std::size (modos); ++i) modo.addItem (u8 (modos[i].second), i + 1);
     modo.onChange = [this] { if (const int i = modo.getSelectedId(); i > 0) ajustar ("qué suena", [&] { proc.modo = modos[i - 1].first; }); };
     modo.setTooltip (u8 ("Qué hay en el audio. Si es un solo instrumento, elegirlo usa directamente su especialista"));
     modo.setTitle (u8 ("Qué suena"));
-    pon (modo, { 690, 14, 172, 26 });
-    boton (convertir, "Convertir", { 874, 12, 112, 30 }, "Convierte el audio a MIDI con lo que has elegido", [this]
+    pon (modo, { 782, 14, 172, 26 });
+    boton (convertir, "Convertir", { 966, 12, 112, 30 }, "Convierte el audio a MIDI con lo que has elegido", [this]
     {
         if (proc.conversion.activa()) proc.conversion.cancelar();
         else if (proc.ultimoAudio.existsAsFile()) pedirConvertir (proc.ultimoAudio);
@@ -214,6 +215,7 @@ Editor::Editor (Procesador& p)
     });
     boton (verDetalle, "Ver el detalle", { 606, 398, 132, 32 }, "Abre el archivo donde el motor ha apuntado lo que ha pasado", [] { Conversion::diario().startAsProcess(); });
     abrirGrande.setToggleState (true, juce::dontSendNotification);
+    boton (clipGrande, "Clip de Live", { 606, 398, 132, 32 }, "", [this] { pedirClip(); });
 
     // Tempo y afinación.
     pon (pTempo, zonaTempo); pon (pEscucha, zonaEscucha); pon (pLlevar, zonaLlevar);
@@ -278,8 +280,6 @@ Editor::Editor (Procesador& p)
     pon (mezcla, { zonaEscucha.getX() + 5, abajo + 109, zonaEscucha.getWidth() - 10, 20 });
 
     // Llevar al DAW.
-    fiel.setTooltip (u8 ("Arrástralo al DAW: se escribe al tempo de tu proyecto, así coincide con el audio. Un clic lo guarda donde quieras"));
-    cuantizado.setTooltip (u8 ("Arrástralo al DAW: las notas quedan ajustadas al compás. Un clic lo guarda donde quieras"));
     fichaFiel.setTooltip (u8 ("Arrastra al DAW solo la pista que ves, con sus tiempos reales. Un clic la guarda"));
     fichaCuant.setTooltip (u8 ("Arrastra al DAW solo la pista que ves, ajustada a la rejilla. Un clic la guarda"));
     auto fallar = [this] (const juce::String& t) { fallo = t; lienzo.repaint(); };
@@ -294,6 +294,10 @@ Editor::Editor (Procesador& p)
     pon (fichaCuant, { 523, 63, 84, 22 });
     pon (fiel, { zonaLlevar.getX() + 12, abajo + 31, 249, 52 });
     pon (cuantizado, { zonaLlevar.getX() + 269, abajo + 31, 249, 52 });
+
+    boton (enviarFiel, "Enviar fiel", { zonaLlevar.getX() + 56, abajo + 92, 98, 24 }, "", [this] { enviar (false); });
+    boton (enviarCuant, "Enviar cuant.", { zonaLlevar.getX() + 160, abajo + 92, 101, 24 }, "", [this] { enviar (true); });
+    enviarFiel.setTitle ("Enviar el MIDI fiel a Live"); enviarCuant.setTitle ("Enviar el MIDI cuantizado a Live");
 
     static const char* partes[] { "Rejilla automática", "Negras", "Corcheas", "Semicorcheas", "Fusas", "Tresillos de corchea", "Tresillos de semicorchea" };
     for (int i = 0; i < (int) std::size (partes); ++i) division.addItem (u8 (partes[i]), i + 1);
@@ -312,6 +316,7 @@ Editor::Editor (Procesador& p)
     lienzo.addChildComponent (ayuda);
     ayuda.setBounds (0, 0, baseAncho, baseAlto);
 
+    proc.conectarLive();
     refrescar();
     const auto pantalla = areaPantalla();
     const int ancho = anchoInicial (proc.anchoVentana, pantalla);
@@ -387,7 +392,7 @@ void Editor::pintar (juce::Graphics& g)
     g.setColour (Theme::dim); g.setFont (letra (11.0f));
     g.drawText (detalleAudio, nombre.withTrimmedTop (16), juce::Justification::centredLeft);
     g.setFont (letra (11.5f));
-    g.drawText (u8 ("Qué suena"), 622, 14, 62, 26, juce::Justification::centredRight);
+    g.drawText (u8 ("Qué suena"), 714, 14, 62, 26, juce::Justification::centredRight);
 
     if (proc.conversion.activa()) {}
     else if (abierta != Hoja::ninguna)
@@ -474,6 +479,12 @@ void Editor::pintarInicio (juce::Graphics& g)
     g.drawText (error.isEmpty() ? u8 ("Suelta aquí un audio") : fallo.isNotEmpty() ? juce::String ("No se ha podido") : u8 ("No se ha podido convertir"), 12, 304 - sube, 1176, 30, juce::Justification::centred);
     g.setColour (error.isEmpty() ? Theme::dim : Theme::danger); g.setFont (letra (13.0f));
     g.drawFittedText (error.isEmpty() ? u8 ("Una canción entera o un solo instrumento. WAV, MP3, FLAC, AIFF, OGG, M4A…") : error, 200, 340 - sube, 800, 44, juce::Justification::centredTop, 2);
+    if (error.isEmpty() && conLive())
+    {
+        const bool listo = deLive.estado == Live::Estado::listo;
+        g.setColour (listo ? Theme::accent : Theme::dim); g.setFont (letra (12.0f));
+        g.drawText (listo ? "En Live: " + deLive.clip : porQueNoClip(), 200, 366 - sube, 800, 18, juce::Justification::centred);
+    }
 }
 
 void Editor::pintarPaneles (juce::Graphics& g)
@@ -514,6 +525,22 @@ void Editor::pintarPaneles (juce::Graphics& g)
         if (f > 0.02f) { g.setColour (nivel[c] > 1.0f ? Theme::danger : db > -3.0f ? Theme::warning : Theme::good); g.fillRoundedRectangle (b.withWidth (b.getWidth() * f), 3.0f); }
     }
     g.setColour (Theme::dim); g.setFont (letra (11.5f));
+    if (hay && conLive())
+    {
+        const int x = zonaLlevar.getX() + 12;
+        g.drawText ("A Live", x, abajo + 92, 44, 24, juce::Justification::centredLeft);
+        if (deLive.envio.isEmpty()) return;
+        const bool bien = proc.mensajero.bien();
+        g.setColour (bien ? Theme::good : deLive.ocupado ? Theme::dim : Theme::danger);
+        if (bien)
+        {
+            juce::Path v; const float y = (float) abajo + 128.0f;
+            v.startNewSubPath ((float) x + 1.0f, y); v.lineTo ((float) x + 4.0f, y + 3.0f); v.lineTo ((float) x + 9.0f, y - 4.0f);
+            g.strokePath (v, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        g.drawFittedText (deLive.envio, x + (bien ? 15 : 0), abajo + 119, 506 - (bien ? 15 : 0), 18, juce::Justification::centredLeft, 1, 0.75f);
+        return;
+    }
     const bool varias = hay && visto->visibles() > 1;   // Live descarta sin avisar la pista que cae en una de audio, como la de WAVIDI
     g.drawFittedText (! hay ? u8 ("Aparecerán aquí al terminar.")
                       : varias ? u8 ("En Live, suéltalos en el hueco vacío a la altura de los clips, no en una pista de audio. Un clic los guarda.")
@@ -572,12 +599,58 @@ void Editor::elegir()
         { if (w != nullptr && c.getResult().existsAsFile()) { w->pedirConvertir (c.getResult()); w->refrescar(); } });
 }
 
-void Editor::pedirConvertir (const juce::File& f)
+void Editor::pedirConvertir (const juce::File& f, std::optional<Live::Origen> de)
 {
     abierta = Hoja::ninguna;
     fallo = {};
-    if (proc.conversion.activa() || proc.aSalvo()) { proc.convertir (f); return; }
-    preguntar ("Hay correcciones sin guardar", u8 ("No están guardadas junto a su conversión.\nAl convertir otra vez se pierden."), "Convertir", [this, f] { proc.convertir (f); });
+    if (proc.conversion.activa() || proc.aSalvo()) { proc.convertir (f, de); return; }
+    preguntar ("Hay correcciones sin guardar", u8 ("No están guardadas junto a su conversión.\nAl convertir otra vez se pierden."), "Convertir", [this, f, de] { proc.convertir (f, de); });
+}
+
+//==============================================================================
+Editor::DeLive Editor::mirarLive() const
+{
+    DeLive d { proc.estadoLive(), {}, proc.mensajero.texto(), proc.mensajero.ocupado() };
+    if (d.estado == Live::Estado::listo)
+    {
+        const auto c = proc.clipLive();
+        d.clip = u8 ("«") + juce::String::fromUTF8 (c.name.c_str()) + u8 ("» · ") + minutos (c.end - c.start);
+        if (const double b = Live::origen (c).bpm; b > 0) d.clip += u8 (" · ") + bpm (b, 2) + " BPM";
+    }
+    return d;
+}
+
+juce::String Editor::porQueNoClip() const
+{
+    switch (deLive.estado)
+    {
+        case Live::Estado::sinSenal:   return u8 ("Pon MASTER LINK en una pista MIDI de tu proyecto de Live para usar el clip que tengas seleccionado");
+        case Live::Estado::sinClip:    return u8 ("Selecciona en Live un clip de audio");
+        case Live::Estado::esMidi:     return u8 ("El clip seleccionado en Live ya es MIDI. Selecciona uno de audio");
+        case Live::Estado::sinArchivo: return u8 ("No se encuentra el archivo de audio del clip seleccionado en Live");
+        case Live::Estado::listo:      break;
+    }
+    return {};
+}
+
+void Editor::pedirClip()
+{
+    deLive = mirarLive();                             // el de ahora mismo, no el de la última mirada
+    if (deLive.estado == Live::Estado::listo && ! proc.conversion.activa())
+    {
+        const auto c = proc.clipLive();
+        const auto a = Live::audio (c, Live::carpetaClips());
+        if (a.error.isEmpty()) pedirConvertir (a.archivo, Live::origen (c));
+        else { abierta = Hoja::ninguna; fallo = a.error; }
+    }
+    refrescar();
+}
+
+void Editor::enviar (bool cuant)
+{
+    proc.enviarALive (cuant);
+    deLive = mirarLive();
+    refrescar();
 }
 
 void Editor::preguntar (const juce::String& titulo, const juce::String& texto, const juce::String& si, std::function<void()> hacer)
@@ -865,7 +938,8 @@ juce::String Editor::avisoBend() const
 void Editor::refrescar()
 {
     const bool activa = proc.conversion.activa(), otra = proc.detectado() != origen;
-    if (std::exchange (cambiosVistos, proc.cambios) != proc.cambios) apunte = {};
+    if (std::exchange (cambiosVistos, proc.cambios) != proc.cambios) { apunte = {}; proc.mensajero.olvidar(); }   // lo enviado ya no es lo que se ve
+    deLive = mirarLive();
     if (const auto r = proc.resultado(); ! otra)
     {
         if (r != visto) { visto = r; linea.corregido (proc.edicion()); escenario.corregido(); }
@@ -950,9 +1024,18 @@ void Editor::refrescar()
     const bool puede = proc.ultimoAudio.existsAsFile();
     abrirGrande.setButtonText (fallida && puede ? juce::String ("Reintentar") : inicio && puede && proc.falta() != juce::File() ? juce::String ("Convertir otra vez") : u8 ("Abrir audio…"));
     verDetalle.setVisible (fallida && Conversion::diario().existsAsFile());
-    const int altura = conRecientes ? 277 : 398;
-    abrirGrande.setTopLeftPosition (verDetalle.isVisible() ? 462 : 534, altura);
-    verDetalle.setTopLeftPosition (606, altura);
+    clipGrande.setVisible (inicio);
+    {
+        const int altura = conRecientes ? 277 : 398;
+        int x = verDetalle.isVisible() ? 390 : 462;
+        for (auto* b : { &abrirGrande, &verDetalle, &clipGrande }) if (b->isVisible()) { b->setTopLeftPosition (x, altura); x += 144; }
+        for (auto* b : { &clip, &clipGrande })
+        {
+            b->setEnabled (! activa && deLive.estado == Live::Estado::listo);
+            b->setToggleState (b->isEnabled(), juce::dontSendNotification);
+            b->setTooltip (activa ? u8 ("Espera a que termine la conversión") : deLive.estado == Live::Estado::listo ? u8 ("Convierte el clip seleccionado en Live, solo el trozo que usa: ") + deLive.clip : porQueNoClip());
+        }
+    }
     pestanas[0].setToggleState (! notas, juce::dontSendNotification);
     const bool edita = escenario.rollo.editando();
     pestanas[1].setToggleState (notas && ! edita, juce::dontSendNotification);
@@ -980,6 +1063,19 @@ void Editor::refrescar()
     fiel.detalle (n > 1 ? cuantas + "tiempos reales" : u8 ("Tiempos y dinámica reales"));
     cuantizado.detalle (n > 1 ? cuantas + "en la rejilla" : juce::String ("Ajustado a la rejilla"));
     fiel.setEnabled (hay); cuantizado.setEnabled (hay && proc.puedeCuantizar());
+    {
+        const bool live = hay && conLive(), puedeEnviar = live && deLive.estado != Live::Estado::sinSenal && ! deLive.ocupado;
+        const juce::String destino = n > 1 ? u8 (" Crea una pista nueva por instrumento.") : u8 (" Va a la pista MIDI seleccionada, o a una nueva.");
+        const auto sinBend = u8 (" El pitch bend no viaja así: para llevarlo, arrastra el MIDI.");
+        enviarFiel.setVisible (live); enviarCuant.setVisible (live);
+        enviarFiel.setEnabled (puedeEnviar); enviarCuant.setEnabled (puedeEnviar && proc.puedeCuantizar());
+        for (auto* b : { &enviarFiel, &enviarCuant }) b->setToggleState (b->isEnabled(), juce::dontSendNotification);
+        enviarFiel.setTooltip (u8 ("Crea en Live clips con los tiempos y la fuerza reales.") + destino + sinBend);
+        enviarCuant.setTooltip (u8 ("Crea en Live clips con las notas ajustadas al compás.") + destino + sinBend);
+        const auto donde = live && n > 1 ? u8 (". En Live, suéltalo en el hueco vacío a la altura de los clips, no en una pista de audio") : juce::String();
+        fiel.setTooltip (u8 ("Arrástralo al DAW: se escribe al tempo de tu proyecto, así coincide con el audio. Un clic lo guarda donde quieras") + donde);
+        cuantizado.setTooltip (u8 ("Arrástralo al DAW: las notas quedan ajustadas al compás. Un clic lo guarda donde quieras") + donde);
+    }
     for (auto* f : { &fichaFiel, &fichaCuant }) f->setVisible (vista && notas && n > 1 && linea.pista >= 0);
     fichaCuant.setEnabled (cuantizado.isEnabled());
     verComo.setTopLeftPosition (fichaFiel.isVisible() ? 618 : pistaVista.isVisible() ? 462 : 296, 62);
@@ -1013,6 +1109,7 @@ void Editor::timerCallback()
     if (activa != estabaActiva || proc.resultado() != visto || proc.ultimoAudio != audioVisto || tocar.estaSonando() != suena)
         refrescar();
     if (proc.bpmProyecto.load() != bpmVisto && ! tempo.isPopupActive()) ponerTempos();   // ha cambiado en el DAW con la ventana abierta
+    if (const auto ya = juce::Time::getMillisecondCounter(); ya - liveMirado > 150) { liveMirado = ya; if (! (mirarLive() == deLive)) refrescar(); }
     if (activa) convirtiendo.latido();
     estabaActiva = activa;
     if (const int r = sesiones.version(); r != sesionesVistas) { sesionesVistas = r; refrescar(); }
@@ -1105,9 +1202,11 @@ std::vector<Guide::Step> Editor::pasos (int s)
     {
         case secCabecera: return {
             paso ("TU AUDIO", "Abre un archivo o suéltalo en cualquier parte de la ventana. Al soltarlo, la conversión empieza sola.", zona (zonaArchivo)),
-            paso ("QUÉ SUENA", "Dile qué hay en el audio. En Automático lo decide WAVIDI. Si es un solo instrumento, elígelo: usa directamente su especialista y acierta más.", zona ({ 620, 10, 246, 34 }), "",
+            paso ("CLIP DE LIVE", "Convierte el clip de audio que tengas seleccionado en Ableton Live, solo el trozo que usa y con su tempo.", [this] { return clip.getBounds(); }, "Pon antes MASTER LINK en una pista MIDI del proyecto.",
+                  "Si está apagado, deja el ratón encima: te dice qué falta."),
+            paso ("QUÉ SUENA", "Dile qué hay en el audio. En Automático lo decide WAVIDI. Si es un solo instrumento, elígelo: usa directamente su especialista y acierta más.", zona ({ 712, 10, 246, 34 }), "",
                   "Canción completa separa los instrumentos y da una pista de cada uno."),
-            paso ("CONVERTIR", "Vuelve a convertir el mismo audio con lo que hayas cambiado. Mientras trabaja, este botón cancela.", zona ({ 874, 12, 112, 30 }), "", "La primera vez no sabe cuánto va a tardar. Después lo calcula con lo que tardaron las anteriores en tu ordenador."),
+            paso ("CONVERTIR", "Vuelve a convertir el mismo audio con lo que hayas cambiado. Mientras trabaja, este botón cancela.", zona ({ 966, 12, 112, 30 }), "", "La primera vez no sabe cuánto va a tardar. Después lo calcula con lo que tardaron las anteriores en tu ordenador."),
             paso ("RECIENTES", "Tus conversiones anteriores siguen aquí, cada una con lo que corregiste en ella. Un clic la abre tal como la dejaste.", [this] { return conRecientes ? recientes.getBounds() : verRecientes.isVisible() ? verRecientes.getBounds() : R (zonaArchivo); },
                   conRecientes ? "" : "Pulsa el reloj, junto a Abrir audio.", "Tus correcciones se guardan solas. El aspa manda la conversión a la papelera; tu audio no se toca."),
             paso ("DESHACER", "Las dos flechas deshacen y rehacen cualquier cambio: notas, pistas, tempo, mezcla, región… Deja el ratón encima y verás cuál toca.", zona (R (1088, 10, 68, 34)), "También con Ctrl+Z y Ctrl+Y en esta ventana.",
@@ -1149,6 +1248,8 @@ std::vector<Guide::Step> Editor::pasos (int s)
                                         "Igualar volumen hace que los dos suenen igual de fuerte, para no confundir más alto con mejor. El MIDI suena con un sonido sencillo: en tu DAW sonará con tus instrumentos.") };
         default: return { paso ("LLEVAR AL DAW", "Arrastra un MIDI a tu proyecto. El fiel guarda los tiempos y la fuerza reales, al tempo que tenga tu proyecto. El cuantizado ajusta las notas a la rejilla.", zona (zonaLlevar), "Un clic lo guarda donde elijas.",
                                 "Estos dos llevan todas las pistas. En Live, suéltalos en el hueco vacío a la altura de los clips: más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta. Para una sola, arrastra las fichas de su fila."),
+                          paso ("ENVIAR A LIVE", "Con MASTER LINK en tu proyecto de Live, aquí salen dos botones que crean los clips MIDI sin arrastrar: una pista nueva por instrumento o, si solo hay uno, en la pista MIDI seleccionada.", [this] { return enviarFiel.isVisible() ? enviarFiel.getBounds().getUnion (enviarCuant.getBounds()) : R (zonaLlevar); }, "",
+                                "El pitch bend no viaja así. Si lo necesitas, arrastra el MIDI."),
                           paso ("LA REJILLA", "Elige a qué figura se ajustan las notas del cuantizado, y cuánto se acercan: al 100 % caen justo encima, y con menos conservan parte de su sitio.", [this] { return division.getBounds().getUnion (ajuste.getBounds()); }, "",
                                 "En automática, WAVIDI decide pulso a pulso entre semicorcheas y tresillos.") };
     }
