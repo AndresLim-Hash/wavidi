@@ -1,11 +1,11 @@
 """Examina pesos de piano por el mismo camino que el motor (atm.modelos.piano).
-    python examina.py puro [n]                    los tramos de MAESTRO tal cual: comprueba que los MIDI cuadran
+    python examina.py puro [n] [PESOS]            los tramos de MAESTRO tal cual: comprueba que los MIDI cuadran
     python examina.py elegir|examen PESOS|actual  las mezclas de fabrica.py, separadas y limpias"""
 import json, sys, time
 from pathlib import Path
 import numpy as np, soundfile as sf
 R = Path(__file__).parents[2]; sys.path.insert(0, str(R / "motor")); sys.stdout.reconfigure(encoding="utf8")
-import torch; torch.cuda.set_per_process_memory_fraction(.6)
+import torch; torch.cuda.set_per_process_memory_fraction(.45)
 from mir_eval.transcription import match_notes
 from atm import modelos as m
 D = R / "datos/piano_separado"; hz = lambda p: 440 * 2 ** ((np.asarray(p, float) - 69) / 12)
@@ -23,6 +23,7 @@ if __name__ == "__main__":
     que, s, t0 = sys.argv[1], {}, time.time()
     if que == "puro":
         N = json.load(open(D / "notas.json"))
+        if len(sys.argv) > 3: pon(sys.argv[3]); N = {k: v for k, v in N.items() if v["parte"] != "train"}   # con pesos nuevos, solo lo que no han visto
         for k in list(N)[: int(sys.argv[2]) if len(sys.argv) > 2 else None]:
             x, sr = sf.read(R / f"datos/asap/{k}.wav", dtype="float32"); c = cuenta(refs(N[k]["notas"]), oye(np.stack([x, x]), sr)); s.setdefault(N[k]["parte"], []).append(c)
             if f1(c) < .9: print(k, N[k]["parte"], f"{f1(c):.3f}", flush=True)
