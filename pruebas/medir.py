@@ -126,4 +126,4 @@ def main():
     print(f"{'MEDIA ' + que:32}", " ".join(f"{k}={np.mean([f[k] for f in filas]):.3f}" for k in filas[0]))
 
 
-main()
+if __name__ == "__main__": main()
