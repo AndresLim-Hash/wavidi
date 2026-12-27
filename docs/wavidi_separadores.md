@@ -1,6 +1,37 @@
 # WAVIDI · Otros separadores
 
-27-12-2026. Lista para decidir. No se ha descargado ningún modelo ni ha cambiado nada en el plugin.
+27-12-2026. Comparados los dos candidatos con el actual. **Ninguno gana, así que se queda el que hay.** El plugin no ha cambiado.
+
+## Resultado
+
+F1 de notas en las 20 canciones, con el montaje de pistas del motor. La media es de piano, guitarra, bajo y sintes.
+
+| Variante | Media | Lo que cambia |
+|---|---|---|
+| **Actual** | **0,738** | piano 0,811, guitarra 0,711, bajo 0,914, sintes 0,517 |
+| Guitarra del Mega | 0,736 | guitarra 0,702 |
+| Guitarra, media de los dos | 0,739 | guitarra 0,715 |
+| Guitarra actual más la que el Mega encuentra en «otros» | 0,740 | guitarra 0,720 |
+| Piano del Mega | 0,736 | piano 0,802 |
+| Teclas del Mega | 0,735 | piano 0,799 |
+| Piano, media de los dos | 0,738 | piano 0,812 |
+| Piano actual más las teclas que el Mega encuentra en «otros» | 0,735 | piano 0,800 |
+| «Otros» en tres con X-LANCE (sinte, orquesta, resto) | 0,719 | sintes 0,447 |
+| Solo el sinte de X-LANCE, y el resto | 0,716 | sintes 0,445 |
+| Solo la orquesta de X-LANCE, y el resto | 0,708 | sintes 0,417 |
+| «Otros» en cinco con el Mega | 0,665 | sintes 0,293 |
+| «Otros» sin las teclas ni la guitarra que oye el Mega | 0,728 | sintes 0,494 |
+
+- La mejor de todas sube 0,002. Eligiendo en la mitad de las canciones, en la otra mitad se queda en 0,7133 frente a 0,7134: no es una mejora.
+- Repartir «otros» empeora siempre: cada trozo trae restos de los demás, y de cada uno salen notas de más.
+- La guitarra y las teclas de X-LANCE no se han medido porque **sus pesos son los mismos que ya usa WAVIDI**, comprobado capa por capa.
+- Sin descartar ninguna referencia dudosa sale lo mismo.
+- El modelo de sintes se entrenó con canciones de esta colección sin repartir, y eso puede favorecer algo a la pista entera.
+- El Mega cabe en la gráfica: 5 GB cargando solo 24 de sus 53 instrumentos.
+
+Los modelos descargados y los audios separados se han borrado (7,9 GB). Las notas siguen en `datos/separadores`. Para repetirlo: descargar los modelos en `modelos/comparar` y pasar `separadores.py 0 1`, `transcribe.py guitarra|piano|otros` y `compara.py`, en `pruebas/diagnostico`.
+
+Lo que sigue es la lista con la que se decidió.
 
 ## Dónde está el actual
 

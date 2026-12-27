@@ -56,7 +56,7 @@ Instrumentos solos, grabados de verdad y a calidad completa:
 
 ## Qué merece la pena
 
-1. **Comparar otros separadores** con este mismo examen. Es lo más rápido y ataca la pérdida mayor. Hay que descargar modelos y mirar sus licencias. Sin garantía: el actual es bueno, y puede que ninguno gane.
+1. **Comparar otros separadores** con este mismo examen. *Hecho el 27-12-2026: ninguno gana (`wavidi_separadores.md`).* Es lo más rápido y ataca la pérdida mayor. Hay que descargar modelos y mirar sus licencias. Sin garantía: el actual es bueno, y puede que ninguno gane.
 2. **Entrenar guitarra y piano con sonido ya separado**, para que toleren los restos de otros instrumentos. Es lo que más podría dar y lo más caro: muchas horas de GPU y fabricar canciones.
 3. **Caja floja**, ampliando la red de batería propia. Mejora menor, pero se nota en baterías tocadas.
 

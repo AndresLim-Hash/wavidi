@@ -6,7 +6,7 @@ import numpy as np, soundfile as sf
 R = Path(__file__).parents[2]; D = R / "datos/diagnostico"; S = R / "datos/babyslakh_16k"; sys.path.insert(0, str(R / "motor"))
 sys.stdout.reconfigure(encoding="utf8")
 import torch, soxr
-torch.cuda.set_per_process_memory_fraction(.4); torch.set_num_threads(3)
+torch.cuda.set_per_process_memory_fraction(.75); torch.set_num_threads(3)
 import convertir as C
 from atm import modelos as m
 DESDE, LARGO, SR = 40, 60, 44100
