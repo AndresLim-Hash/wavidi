@@ -1,5 +1,6 @@
 """Pianos de MAESTRO + loops reales sin piano -> separador -> lo que de verdad oirá el modelo.
 Reparto de MAESTRO: train para aprender, validation para elegir, test para examinar. Los packs de loops tampoco se comparten. No usa BabySlakh.
+    python fabrica.py aprender_e|elegir_e|examen_e CUANTAS [0] [cada desde]   lo mismo con los pianos de electricos.py (sf_ep2 no sale en aprender_e)
     python fabrica.py aprender|elegir|examen VECES [n] [cada desde]   -> datos/piano_separado/QUE/NOMBRE_v.npz (sep estéreo y limpia, 22 kHz int16; notas)
 En una canción, al piano le sobran notas de otros: por eso siempre hay algún instrumento con tono que se cuela en su pista, el piano calla a ratos
 y una de cada seis de aprender va sin piano."""
@@ -11,7 +12,7 @@ import torch; torch.set_num_threads(2); torch.cuda.set_per_process_memory_fracti
 from scipy.signal import butter, sosfilt
 from atm import base, modelos as m
 SP = Path.home() / "Documents/Splice/Samples/packs"; SR = 44100
-que, VECES = sys.argv[1], int(sys.argv[2]); SAL = R / "datos/piano_separado" / que; SAL.mkdir(parents=True, exist_ok=True); PARTE = {"aprender": "train", "elegir": "validation", "examen": "test"}[que]
+que, VECES = sys.argv[1], int(sys.argv[2]); SAL = R / "datos/piano_separado" / que; ELE = que.endswith("_e"); que = que.removesuffix("_e"); SAL.mkdir(parents=True, exist_ok=True); PARTE = {"aprender": "train", "elegir": "validation", "examen": "test"}[que]
 K = {"bajo": r"bass|808|sub_", "guitarra": r"guit|gtr|strum", "sinte": r"synth|pad|lead|arp|pluck", "cuerdas": r"string|violin|cello|brass|horn|flute|sax|trumpet", "bateria": r"drum|beat|top_|perc|break", "voz": r"vocal|vox"}
 def loops():
     L = {k: [] for k in K}
@@ -35,16 +36,24 @@ def efecto(x, g):                                           # de piano de concie
     if g.random() < .4: q = np.abs(x).max() + 1e-9; x = np.tanh(x / q * 10 ** (g.uniform(0, 14) / 20)).astype(np.float32)
     if g.random() < .25: t = np.arange(x.shape[1]) / SR; h, w = g.uniform(.1, .5), g.uniform(2, 7); x = (x * np.stack([1 + h * np.sin(2 * np.pi * w * t), 1 - h * np.sin(2 * np.pi * w * t)])).astype(np.float32)
     return x
+def acustico(k, notas, g):
+    ref = np.array(notas, float)
+    x, sr = sf.read(R / f"datos/asap/{k}.wav", dtype="float32"); s = int(g.integers(-4, 5)) if que == "aprender" else 0; r = 2 ** (-s / 12)
+    x = soxr.resample(np.stack([x, x], 1), sr * 2 ** (s / 12), SR, "HQ").T; ref[:, :2] *= r; ref[ref[:, 2] > 0, 2] += s; ref = ref[(ref[:, 2] < 0) | ((ref[:, 2] >= 21) & (ref[:, 2] <= 108))]
+    return x, ref
 def main():
     L = loops(); print({k: len(v) for k, v in L.items()}, flush=True); N = json.load(open(R / "datos/piano_separado/notas.json")); fs = [k for k in N if N[k]["parte"] == PARTE]
-    T = [(k, v) for v in range(VECES) for k in fs]; a = sys.argv[3:]; T = T[: int(a[0]) if a and int(a[0]) else None]; T = T[int(a[2]):: int(a[1])] if len(a) > 2 else T; t0 = time.time()
+    T = [(k, v) for v in range(VECES) for k in fs]
+    if ELE: import electricos as E; Q = [q for q in (*E.SF, *E.PROPIOS, "sf_ep1", "rhodes", "fm", "wurli") if q != "sf_ep2" or que != "aprender"]; T = [(Q[v % len(Q)], v) for v in range(VECES)]
+    a = sys.argv[3:]; T = T[: int(a[0]) if a and int(a[0]) else None]; T = T[int(a[2]):: int(a[1])] if len(a) > 2 else T; t0 = time.time()
     for i, (k, v) in enumerate(T):
         sal = SAL / f"{k}_{v}.npz"; g = np.random.default_rng(zlib.crc32((que + sal.name).encode()))
         if sal.exists(): continue
-        nada = que == "aprender" and g.random() < 1 / 6; ref = np.array(N[k]["notas"], float)
-        x, sr = sf.read(R / f"datos/asap/{k}.wav", dtype="float32"); s = int(g.integers(-4, 5)) if que == "aprender" else 0; r = 2 ** (-s / 12)
-        x = soxr.resample(np.stack([x, x], 1), sr * 2 ** (s / 12), SR, "HQ").T; ref[:, :2] *= r; ref[ref[:, 2] > 0, 2] += s; ref = ref[(ref[:, 2] < 0) | ((ref[:, 2] >= 21) & (ref[:, 2] <= 108))]
-        n = x.shape[1]; x = efecto(x, g); x /= rms(x)
+        nada = que == "aprender" and not ELE and g.random() < 1 / 6
+        if ELE: x, ref = E.toca(g, PARTE, k)
+        else: x, ref = acustico(k, N[k]["notas"], g)
+        n = x.shape[1]; x = efecto(x, g)
+        x /= rms(x)
         if g.random() < .6:                                 # tramos en los que calla
             G = np.ones(n, "f4")
             for _ in range(int(g.integers(1, 4))):
