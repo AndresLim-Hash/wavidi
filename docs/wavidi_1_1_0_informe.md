@@ -59,12 +59,19 @@ Pruebas: recorridos de la ventana 184 bien (25 nuevos, con 400 casos de datos da
 
 - Tras «Convertir otra vez», WAVIDI dice «Vuelven las correcciones, menos las de Lead: ha salido distinta» (la guitarra, con el nombre que se le había puesto). En el .als guardado, las de las otras pistas son idénticas a las originales, también las notas pasadas de Piano 2 a teclas y de Bajo a Guitarra 2.
 - Deshacer y rehacer, bien. Al arrastrar el MIDI llegan 5 clips con 208, 250, 213, 60 y 122 notas, las que muestra WAVIDI. Guardar y reabrir lo conserva todo y Live cierra limpio.
-- El S (solo) de una pista que ha salido distinta tampoco vuelve; el de las demás, y el M, sí.
+- En la 1.1.1, el S y el M de una pista que ha salido distinta tampoco vuelven; los de las demás, sí.
 
 Con el binario final, proyectos cruzados con las versiones 0.2.0 a 1.1.0: 36 bien. En la copia instalada: validador de Steinberg, 47 de 47; pluginval al nivel 10, superado.
 
+## Después de la 1.1.1 (en el código, sin instalar)
+
+- La pista que sale distinta conserva también su S y su M, si sigue en su sitio y se llama igual.
+- La guía completa explica qué vuelve al convertir otra vez.
+- Pruebas: ventana 187, edición 317 con tres canciones, controles 1.033, versiones 0.2.0 a 1.0.0, 33. Todo bien.
+
 ## Pendiente
 
+- **Piano dentro de una canción:** es la mayor mejora que queda por intentar (0,804 en la canción, 0,935 aislado). El modelo, Transkun, trae su código de entrenamiento. En `datos/asap` hay 62 minutos de piano real, pero sin sus notas: faltan los MIDI de MAESTRO.
 - **Mac:** los guiones ya llevan el modelo nuevo, pero no se ha compilado ni hay `.dmg` de la 1.1.1. Falta que GitHub vuelva a arrancar los Mac.
 - No hay canciones reales con notas anotadas para medir la mejora en tu tipo de música.
 

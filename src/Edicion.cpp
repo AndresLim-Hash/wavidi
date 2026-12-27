@@ -580,6 +580,11 @@ std::optional<Edicion::Encaje> Edicion::cargarLoQueEncaje (const juce::MemoryBlo
     for (int i = 0; i < habia; ++i) if (! van.contains (i)) rotos.insert (grupo[(size_t) i]);
 
     Encaje e { van, {} };
+    // La que ha salido con otras notas sigue siendo la misma pista si está en su sitio y, si se sabe, se llama igual: su S y su M valen.
+    if (habia == ahoraHay)
+        for (int i = 0; i < habia; ++i)
+            if (! van.contains (i) && (! conHuellas || lineas[i].fromFirstOccurrenceOf (" ", false, false) == original->pistas[(size_t) i].nombre)
+                && std::none_of (van.begin(), van.end(), [i] (const auto& v) { return v.second == i; })) e.pistas[i] = i;
     std::vector<const Leidas*> notasDe ((size_t) ahoraHay, nullptr);
     std::vector<std::pair<int, int>> creadas;                // de entonces, de ahora
     juce::ValueTree otras ("PISTAS");

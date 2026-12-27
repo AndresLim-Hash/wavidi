@@ -64,7 +64,7 @@ public:
 
     /** Cómo es cada pista detectada, para reconocerla si se convierte otra vez: una línea por pista, con la huella de sus notas y su nombre. */
     static juce::String huellas (const Resultado& detectado);
-    struct Encaje { std::map<int, int> pistas; juce::StringArray fuera; };   // de la pista de entonces a la de ahora, y las que pierden sus correcciones
+    struct Encaje { std::map<int, int> pistas; juce::StringArray fuera; };   // de la pista de entonces a la de ahora, aunque traiga otras notas, y las que pierden sus correcciones
     /** Las correcciones de otra conversión del mismo audio, solo en las pistas que han salido igual. Las que se pasaron notas entre sí van juntas: o todas
         o ninguna. Sin huellas, de versiones anteriores, se reconocen por su puesto y por cuántas notas tienen. Nada, y sin tocar nada, si ninguna encaja. */
     std::optional<Encaje> cargarLoQueEncaje (const juce::MemoryBlock& notas, const juce::ValueTree& pistas, const juce::String& huellas);

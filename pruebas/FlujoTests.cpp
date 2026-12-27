@@ -818,6 +818,18 @@ int falta (const juce::File& salida, const juce::File& json)
             ok (q.deshacer() && ! q.edicion().hayCambios() && q.rehacer() && bytesDe (q.midi (false)) == m, "se deshace y se rehace de una vez" + de);
             if (! antiguo) { std::unique_ptr<juce::AudioProcessorEditor> base (q.createEditor()); base->setSize (1200, 780); esperaMs (120); captura (*base, salida.getChildFile ("3_una_no_encaja.png"), 1.5f); ok (sinPisarse (dynamic_cast<Editor&> (*base)), "el aviso cabe"); }
         }
+        for (const bool antiguo : { false, true })
+        {
+            escribe ([&] (auto& ps) { unaMenos (ps.getReference (0)); });
+            const auto sola = con (arbol (vuelta), "solas", "0");
+            Procesador q; poner (q, antiguo ? sinHuellas (sola) : sola); acaba (q, audio, nueva);
+            ok (q.loOido() == Oidas { { 0 }, { 2 } }, "la que sale distinta conserva su S");
+        }
+        {
+            escribe ([&] (auto& ps) { unaMenos (ps.getReference (0)); ps.getReference (0).getDynamicObject()->setProperty ("nombre", "Voz"); });
+            Procesador q; poner (q, con (arbol (vuelta), "solas", "0")); acaba (q, audio, nueva);
+            ok (q.loOido() == Oidas { {}, { 2 } }, "salvo que en su sitio haya ahora otro instrumento");
+        }
         {
             escribe ([&] (auto& ps) { mover1 (ps.getReference (0)); });
             Procesador q; poner (q, vuelta); acaba (q, audio, nueva);
