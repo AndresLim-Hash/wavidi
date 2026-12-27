@@ -34,9 +34,20 @@ El reparto en mitades es distinto del de `wavidi_guitarra_separada.md`: aquí va
 
 La prueba de la ficha del motor falla si WAVIDI encuentra el motor 1.0.0, porque no trae el modelo nuevo; con el de la 1.1.0 pasa. El instalador cambia las dos cosas a la vez.
 
+## Instalada y probada en Ableton Live (27-12-2026)
+
+Live 12.4.5, con una copia de un proyecto guardado con la 1.0.0 cuya carpeta de conversión ya no existe.
+
+- Instalador real: código 0, sin reiniciar. VST3, CLAP, programa y modelo instalados, idénticos a los compilados.
+- El proyecto antiguo abre y WAVIDI avisa de la carpeta que falta. «Convertir otra vez» termina bien: 854 notas en 6 pistas, las mismas que el motor fuera de Live.
+- Cambiar el pitch bend, deshacer y rehacer: bien. La escucha arranca y para, con señal en el medidor de la pista.
+- MIDI fiel arrastrado a los clips: 6 clips con 208, 218, 33, 211, 62 y 122 notas, iguales a las de WAVIDI (leído del .als).
+- Guardar, cerrar Live y reabrir: vuelven la conversión, la región y el pitch bend. Live cierra limpio.
+- No probado en Live: arrastrar audio desde el Explorador y mover notas con Ctrl.
+
 ## Pendiente
 
-- No se ha instalado ni probado en Ableton Live.
+- Las correcciones se aplican todas o ninguna. Si falta la carpeta de una conversión hecha con la 1.0.0 y se convierte otra vez, la guitarra sale distinta y WAVIDI avisa de que las correcciones no encajan: se descartan también las de las pistas que no han cambiado. Si la carpeta sigue en su sitio, no afecta.
 - **Mac:** los guiones ya llevan el modelo nuevo, pero no se ha compilado ni hay `.dmg` de la 1.1.0. Falta que GitHub vuelva a arrancar los Mac.
 - No hay canciones reales con notas anotadas para medir la mejora en tu tipo de música.
 
