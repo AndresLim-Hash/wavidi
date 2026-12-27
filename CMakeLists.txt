@@ -42,7 +42,7 @@ set(ATM_DEFS
     JUCE_DISPLAY_SPLASH_SCREEN=0
     # Carpeta de desarrollo del motor (Python y modelos). Mandan antes WAVIDI_HOME y la que apunta el instalador en el registro.
     ATM_RAIZ="${CMAKE_CURRENT_SOURCE_DIR}")
-set(ATM_SOURCES src/Processor.cpp src/Exportador.cpp src/Edicion.cpp src/Afinacion.cpp src/Picos.cpp src/Escucha.cpp src/Sintesis.cpp src/Arrastre.cpp src/Editor.cpp src/ui/Teclas.cpp src/ui/Vista.cpp src/ui/Onda.cpp src/ui/Rollo.cpp src/ui/RolloEditar.cpp src/ui/BarraEdicion.cpp src/ui/Vistas.cpp src/ui/Ficha.cpp src/ui/Conversion.cpp src/ui/MenuPistas.cpp src/ui/Recientes.cpp src/ui/FichaMotor.cpp src/Sesiones.cpp)
+set(ATM_SOURCES src/Processor.cpp src/Exportador.cpp src/Edicion.cpp src/Afinacion.cpp src/Picos.cpp src/Escucha.cpp src/Sintesis.cpp src/Arrastre.cpp src/Editor.cpp src/ui/Teclas.cpp src/ui/Vista.cpp src/ui/Onda.cpp src/ui/Rollo.cpp src/ui/RolloEditar.cpp src/ui/BarraEdicion.cpp src/ui/Vistas.cpp src/ui/Ficha.cpp src/ui/Conversion.cpp src/ui/MenuPistas.cpp src/ui/Recientes.cpp src/ui/FichaMotor.cpp src/Sesiones.cpp src/Live.cpp src/link/MasterLink.cpp)
 
 # El objetivo conserva el nombre anterior; el producto se llama WAVIDI. Los códigos Bpnd/Atmd no se cambian nunca:
 # de ellos sale el identificador VST3 con el que Live encuentra el plugin en los proyectos ya guardados.
@@ -86,7 +86,7 @@ clap_juce_extensions_plugin(TARGET AudioToMidi
     CLAP_FEATURES audio-effect analyzer utility stereo)
 
 juce_add_console_app(AtmTests PRODUCT_NAME "AtmTests")
-target_sources(AtmTests PRIVATE pruebas/HostTests.cpp pruebas/OndaTests.cpp pruebas/AfinacionTests.cpp pruebas/EdicionTests.cpp pruebas/FlujoTests.cpp pruebas/ControlesTests.cpp pruebas/AguanteTests.cpp pruebas/ArrastreWindows.cpp ${ATM_SOURCES})
+target_sources(AtmTests PRIVATE pruebas/HostTests.cpp pruebas/OndaTests.cpp pruebas/AfinacionTests.cpp pruebas/EdicionTests.cpp pruebas/FlujoTests.cpp pruebas/ControlesTests.cpp pruebas/AguanteTests.cpp pruebas/LiveTests.cpp pruebas/ArrastreWindows.cpp ${ATM_SOURCES})
 target_compile_options(AtmTests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 target_compile_definitions(AtmTests PRIVATE ${ATM_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 NOMINMAX
     JucePlugin_Name="WAVIDI" JucePlugin_VersionString="${PROJECT_VERSION}")

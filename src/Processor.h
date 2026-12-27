@@ -1,6 +1,7 @@
 #pragma once
 #include "Edicion.h"
 #include "Escucha.h"
+#include "Live.h"
 #include "Picos.h"
 #include "Sesiones.h"
 
@@ -115,7 +116,18 @@ public:
     void setStateInformation (const void*, int) override;
 
     // Hilo de mensajes.
-    void convertir (const juce::File&);
+    void convertir (const juce::File&, std::optional<Live::Origen> = {});
+
+    /** Se conecta con MASTER LINK la primera vez que se abre la ventana: un plugin que no se ve no ocupa un puerto. */
+    void conectarLive();
+    Live::Estado estadoLive() const;
+    masterlink::Clip clipLive() const;           // el seleccionado en Live
+    juce::String convertirClip();                // vacío, o por qué no se puede
+    /** Las notas de ahora, a Live. pista = -1: todas. Se sigue en «mensajero». */
+    void enviarALive (bool cuantizado, int pista = -1);
+    /** El clip de Live del que salen las notas, si salieron de uno. */
+    const std::optional<Live::Origen>& deLive() const { return origenLive; }
+    Live::Mensajero mensajero;
     bool cargarResultado (const juce::File& json);   // falso, y sin tocar nada, si no se puede leer
     /** Abre una conversión anterior tal como se dejó. */
     bool abrir (const Sesion&);
@@ -220,6 +232,9 @@ private:
     Autoguardado autoguardado;
     std::map<juce::String, std::unique_ptr<Picos>> ondas;
     double tempoUsado = 0.0, tempoLanzado = 0.0;
+    double bpmFiel() const { return origenLive && origenLive->bpm > 0 ? origenLive->bpm : bpmProyecto.load(); }   // para que el fiel caiga donde suena el audio
+    std::shared_ptr<masterlink::Receiver> live;
+    std::optional<Live::Origen> origenLive, origenLanzado;
     mutable Rejilla aMano;                       // la de un tempo escrito, y de qué resultado y tempo salió
     mutable std::shared_ptr<const Resultado> aManoDe;
     mutable double aManoBpm = 0.0;

@@ -305,7 +305,10 @@ void Conversion::run()
 //==============================================================================
 Procesador::Procesador()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo())
-                                       .withOutput ("Output", juce::AudioChannelSet::stereo()))
+                                       .withOutput ("Output", juce::AudioChannelSet::stereo())),
+      mensajero ({ [this] (const juce::String& n) { return live != nullptr ? live->createTrack (n.toStdString()) : 0; },
+                   [this] (const juce::String& n, const Live::Envio& e) { return live != nullptr ? live->createClip (n.toStdString(), e.pulsos, e.notas) : 0; },
+                   [this] { return live != nullptr ? live->info().answer : masterlink::Answer(); } })
 {
     escucha.igualar (true);
     conversion.alTerminar = [this] (juce::File f)
@@ -314,6 +317,7 @@ Procesador::Procesador()
         const auto antes = audioResultado == ultimoAudio && perdida.getProperty ("modo", "auto").toString() == modo ? perdida : juce::ValueTree();
         const bool corregida = faltaCorregida();
         tempoUsado = tempoLanzado; audioResultado = ultimoAudio;
+        if (origenLanzado) origenLanzado->escribir (f.getParentDirectory());
         if (cargarResultado (f) && corregida)
         {
             const auto de = ajustes(); const int n = notas.apuntados();
@@ -397,12 +401,32 @@ void Procesador::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer
     }
 }
 
-void Procesador::convertir (const juce::File& f)
+void Procesador::convertir (const juce::File& f, std::optional<Live::Origen> de)
 {
     escucha.parar();
+    // Repetir la conversión de un clip sigue siendo la de ese clip.
+    origenLanzado = de ? de : f == audioResultado ? origenLive : f == ultimoAudio ? origenLanzado : std::nullopt;
     ultimoAudio = f;
     tempoLanzado = tempoManual;
-    conversion.empezar (f, modo, bpmProyecto.load(), tempoManual, bend);
+    conversion.empezar (f, modo, origenLanzado && origenLanzado->bpm > 0 ? origenLanzado->bpm : bpmProyecto.load(), tempoManual, bend);
+}
+
+void Procesador::conectarLive() { if (live == nullptr) live = masterlink::Receiver::shared(); }
+masterlink::Clip Procesador::clipLive() const { return live != nullptr ? live->info().clip : masterlink::Clip(); }
+Live::Estado Procesador::estadoLive() const { return Live::estado (live != nullptr && live->alive(), clipLive()); }
+
+juce::String Procesador::convertirClip()
+{
+    const auto c = clipLive();
+    if (estadoLive() != Live::Estado::listo) return u8 ("No hay un clip de audio seleccionado en Live");
+    const auto a = Live::audio (c, Live::carpetaClips());
+    if (a.error.isEmpty()) convertir (a.archivo, Live::origen (c));
+    return a.error;
+}
+
+void Procesador::enviarALive (bool cuantizado, int pista)
+{
+    mensajero.enviar (audioResultado.getFileNameWithoutExtension(), Live::envios (midi (cuantizado, pista), origenLive ? origenLive->semitonos : 0));
 }
 
 bool Procesador::cargarResultado (const juce::File& f)
@@ -422,6 +446,7 @@ bool Procesador::cargarResultado (const juce::File& f)
     picos.abrir (r->escucha);
     ondas.clear();
     jsonActual = f;
+    origenLive = Live::Origen::leer (f.getParentDirectory());
     notas.nuevo (std::move (r));
     publicar();
     const juce::SpinLock::ScopedLockType l (cerrojoEstado);
@@ -638,7 +663,7 @@ juce::MidiFile Procesador::midi (bool cuantizado, int pista) const
 {
     const auto& actual = notas.actual();
     if (actual == nullptr || (cuantizado && ! puedeCuantizar()) || pista >= (int) actual->pistas.size()) return {};
-    if (! cuantizado || rejilla().completa()) return Exportador::midi (*actual, rejilla(), { cuantizado, pista, bpmProyecto.load(), bend, cuant });
+    if (! cuantizado || rejilla().completa()) return Exportador::midi (*actual, rejilla(), { cuantizado, pista, bpmFiel(), bend, cuant });
     // Resultado de una versión que no guardaba los pulsos: vale el cuantizado que escribió el motor.
     juce::FileInputStream e (actual->cuantizado);
     juce::MidiFile todo;

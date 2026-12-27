@@ -16,6 +16,7 @@ static juce::StringArray argumentos;
 static juce::String arg (int i) { return argumentos[i]; }
 #endif
 
+int pruebaLive (const juce::File&, const juce::File&);
 int pruebaAfinacion (const juce::StringArray&);
 int pruebaEdicion (const juce::File& salida, const juce::String& parte, const juce::StringArray& jsons);
 int pruebaFlujo (const juce::File&, const juce::String&, const juce::File&);
@@ -271,6 +272,7 @@ int main (int argc, char** argv)
    #endif
     if (argc < 3) { std::cout << "uso: AtmTests audio carpeta [modo]\n     AtmTests ventana carpeta resultado.json [...]\n     AtmTests onda carpeta [picos|bucle|ventana|larga|fotos resultado.json]\n"; return 2; }
     if (arg (1) == "ventana") return pruebaVentana (argc);
+    if (arg (1) == "live") return pruebaLive (arg (2), arg (3));
     if (arg (1) == "exportar") return pruebaExportar (argc);
    #if JUCE_WINDOWS
     if (arg (1) == "arrastre") return pruebaArrastre();
