@@ -23,7 +23,7 @@ FichaMotor::FichaMotor()
         { "GAME", "Las notas de la voz", { "modelos/GAME/GAME-1.0-large/model.pt" } },
         { "CREPE", "La afinación de la voz dentro de cada nota", { "motor/venv/Lib/site-packages/torchcrepe/assets/full.pth" } },
         { "CRNN de alta resolución", "Guitarra, bajo y saxo", { "modelos/oido_guitarra.pt", "modelos/filobass_20000_iterations.pth", "modelos/filosax_25k.pth" } },
-        { "Transkun V2", "Piano", { "motor/venv/Lib/site-packages/transkun/pretrained/2.0.pt" } },
+        { "Transkun V2", "Piano", { "motor/venv/Lib/site-packages/transkun/pretrained/2.0.pt", "modelos/oido_piano.pt" } },
         { "YourMT3+ y Basic Pitch", "Los demás: sintes, cuerdas, vientos…", { "modelos/yourmt3-nops.safetensors", "motor/libs_yourmt3/basic_pitch/saved_models/icassp_2022/nmp.onnx" } },
         { "ADTOF y red propia", "Los golpes de la batería y el nombre de cada uno", { "vendor/ADTOF-pytorch/src/adtof_pytorch/data/adtof_frame_rnn_pytorch_weights.pth", "modelos/oido_bateria.pt" } },
         { "Beat This!", "El pulso y el tempo", { "modelos/beat_this-final0.ckpt" } },

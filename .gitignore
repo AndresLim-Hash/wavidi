@@ -3,6 +3,7 @@ vendor/
 modelos/*
 !modelos/oido_bateria.pt
 !modelos/oido_guitarra.pt
+!modelos/oido_piano.pt
 datos/
 external/
 herramientas/

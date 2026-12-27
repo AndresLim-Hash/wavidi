@@ -46,7 +46,9 @@ def separar(audio: np.ndarray, solape: int = 2, progreso: Progreso = _nada) -> d
 
 
 # --- Piano: Transkun V2 -------------------------------------------------------------------------
-def piano(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> Pista:
+def piano(audio: np.ndarray, sr: int, progreso: Progreso = _nada, separado: bool = False) -> Pista:
+    """`separado`: el piano sale de una canción. Lleva pesos afinados con pianos pasados por el separador; con un piano solo aciertan
+    algo menos que los originales (docs/wavidi_piano_separado.md)."""
     import moduleconf
     import soxr
     import transkun
@@ -54,7 +56,7 @@ def piano(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> Pista:
     cm = moduleconf.parseFromFile(str(base / "2.0.conf"))
     dev = dispositivo()
     modelo = cm["Model"].module.TransKun(conf=cm["Model"].config).to(dev)
-    ck = torch.load(base / "2.0.pt", map_location=dev, weights_only=True)
+    ck = torch.load(MODELOS / "oido_piano.pt" if separado else base / "2.0.pt", map_location=dev, weights_only=True)
     modelo.load_state_dict(ck.get("best_state_dict", ck.get("state_dict")), strict=False)
     modelo.eval()
     x = audio.T if sr == modelo.fs else soxr.resample(audio.T, sr, modelo.fs, "VHQ")

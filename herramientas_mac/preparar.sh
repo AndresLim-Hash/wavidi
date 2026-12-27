@@ -117,7 +117,7 @@ di "5 de 5 · WAVIDI"
 rm -rf "${DESTINO:?}/motor/atm" "${DESTINO:?}/motor/bin"
 cp -R "$ORIGEN/motor/atm" "$ORIGEN/motor/bin" "$DESTINO/motor/"
 cp "$ORIGEN/motor/yourmt3.py" "$DESTINO/motor/"
-cp "$ORIGEN/modelos/oido_bateria.pt" "$ORIGEN/modelos/oido_guitarra.pt" "$MODELOS/"
+cp "$ORIGEN/modelos/oido_bateria.pt" "$ORIGEN/modelos/oido_guitarra.pt" "$ORIGEN/modelos/oido_piano.pt" "$MODELOS/"
 rm -f "$MODELOS/guitar-gaps.pth"      # el de la 1.0.0
 chmod +x "$DESTINO/motor/bin/NombrarBateria"
 "$PY" -W ignore -c 'import torch, torchaudio, librosa, transkun, torchcrepe, lightning, soundfile, imageio_ffmpeg; print("PyTorch", torch.__version__)'

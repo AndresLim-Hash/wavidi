@@ -11,7 +11,7 @@ WAVIDI es para uso personal y no comercial. Lleva modelos cuyas licencias no per
 
 - **Separación de instrumentos:** BS-RoFormer SW, 6 pistas. Los pesos no tienen una licencia clara en origen. El programa que los usa, bs-roformer-infer (OpenMIRLab), es MIT.
 - **Voz:** GAME 1.0 (Team OpenVPI), MIT. La afinación, con CREPE por medio de torchcrepe, MIT.
-- **Piano:** Transkun V2 (Y. Yan), MIT.
+- **Piano:** Transkun V2 (Y. Yan), MIT. El que se usa dentro de una canción se ha afinado con piezas de MAESTRO (C. Hawthorne y otros; CC BY-NC-SA 4.0, solo para uso no comercial) mezcladas con loops de colecciones de Splice de uso personal.
 - **Guitarra, bajo y saxo:** hf_midi_transcription (X. Riley, D. Edwards y S. Dixon), MIT según el paquete. Usa piano_transcription_inference (Q. Kong). El de guitarra se ha afinado con grabaciones de GuitarSet (Q. Xi, R. Bittner, J. Pauwels, X. Ye y J. P. Bello; CC BY 4.0) mezcladas con loops de colecciones de Splice de uso personal.
 - **Batería:** ADTOF (M. Zehren, M. Alunno y P. Bientinesi, 2023), CC BY-NC-SA 4.0, solo para uso no comercial. Los nombres de los golpes los pone una red propia, entrenada con colecciones del usuario, y la red de BeatShuffler: solo para uso personal.
 - **Otros instrumentos:** YourMT3+ (S. Chang y otros, 2024), Apache 2.0. Basic Pitch (Spotify), Apache 2.0.
