@@ -45,9 +45,18 @@ Live 12.4.5, con una copia de un proyecto guardado con la 1.0.0 cuya carpeta de 
 - Guardar, cerrar Live y reabrir: vuelven la conversión, la región y el pitch bend. Live cierra limpio.
 - No probado en Live: arrastrar audio desde el Explorador y mover notas con Ctrl.
 
+## Arreglado después de instalarla (en el código, sin instalar)
+
+Si falta la carpeta de una conversión y se convierte otra vez el mismo audio, las correcciones eran todo o nada: bastaba con que la guitarra saliera distinta para perder las de todas las pistas. Ahora vuelven las de las pistas que salen igual y WAVIDI dice cuáles no.
+
+- Las pistas que se pasaron notas entre sí van juntas: si una no encaja, ninguna de ellas las recupera. Así no quedan notas repetidas ni perdidas.
+- El proyecto guarda además una huella de cada pista, para reconocerla aunque salga en otro orden. En los proyectos anteriores no está: se reconocen por su puesto y su número de notas, y si cambia el número de pistas no se recupera nada.
+- Abrir un proyecto que conserva su carpeta funciona como antes: ese camino no se ha tocado.
+
+Pruebas: recorridos de la ventana 184 bien (25 nuevos, con 400 casos de datos dañados); edición 209, más 142 de ratón y teclado con tres canciones; 1.033 controles; proyectos cruzados con las versiones 0.2.0 a 1.0.0, 33. Falta probarlo en Live.
+
 ## Pendiente
 
-- Las correcciones se aplican todas o ninguna. Si falta la carpeta de una conversión hecha con la 1.0.0 y se convierte otra vez, la guitarra sale distinta y WAVIDI avisa de que las correcciones no encajan: se descartan también las de las pistas que no han cambiado. Si la carpeta sigue en su sitio, no afecta.
 - **Mac:** los guiones ya llevan el modelo nuevo, pero no se ha compilado ni hay `.dmg` de la 1.1.0. Falta que GitHub vuelva a arrancar los Mac.
 - No hay canciones reales con notas anotadas para medir la mejora en tu tipo de música.
 

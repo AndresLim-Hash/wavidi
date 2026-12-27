@@ -208,6 +208,7 @@ private:
     bool porAvisar = false;
     void publicar();
     bool ponerCambios (const juce::ValueTree& estado, bool conPaso);   // falso, y sin tocar nada, si no son de esta conversión
+    std::optional<juce::StringArray> recuperarCambios (const juce::ValueTree& estado);   // las de otra conversión del mismo audio: qué pistas las pierden, o nada si no vuelve ninguna
     Edicion notas;
     Exportador::Cuantizacion cuant;
     juce::SpinLock cerrojoEstado;                // hay hosts que piden el estado fuera del hilo de mensajes

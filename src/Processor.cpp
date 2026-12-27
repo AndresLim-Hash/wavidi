@@ -317,8 +317,11 @@ Procesador::Procesador()
         if (cargarResultado (f) && corregida)
         {
             const auto de = ajustes(); const int n = notas.apuntados();
-            if (antes.isValid() && ponerCambios (antes, true)) anotar ("correcciones del proyecto", de, n);
-            else conversion.avisar (u8 ("Las correcciones del proyecto eran de otra conversión y aquí no encajan"));
+            const auto fuera = antes.isValid() ? recuperarCambios (antes) : std::nullopt;
+            if (fuera) anotar ("correcciones del proyecto", de, n);
+            if (! fuera) conversion.avisar (u8 ("Las correcciones del proyecto eran de otra conversión y aquí no encajan"));
+            else if (fuera->size() == 1) conversion.avisar ("Vuelven las correcciones, menos las de " + (*fuera)[0].substring (0, 24) + ": ha salido distinta");
+            else if (fuera->size() > 1) conversion.avisar ("Vuelven las correcciones, menos las de " + juce::String (fuera->size()) + " pistas que no encajan");
         }
         ponerRegion (antes);
         apuntar(); guardado();
@@ -434,6 +437,20 @@ bool Procesador::ponerCambios (const juce::ValueTree& t, bool conPaso)
     if (! bien) oidas = {};
     publicar();
     return bien;
+}
+
+std::optional<juce::StringArray> Procesador::recuperarCambios (const juce::ValueTree& t)
+{
+    // Sin huellas, o si son las mismas, es lo de siempre: todo o nada.
+    const auto huellas = t["huellas"].toString();
+    if ((huellas.isEmpty() || huellas == Edicion::huellas (*detectado())) && ponerCambios (t, true)) return juce::StringArray();
+    const auto* c = t["correcciones"].getBinaryData();
+    const auto e = notas.cargarLoQueEncaje (c != nullptr ? *c : juce::MemoryBlock(), t.getChildWithName ("PISTAS"), huellas);
+    if (! e) return {};
+    const auto ahora = [&] (const char* k) { std::set<int> s; for (int i : numeros (t[k])) if (const auto x = e->pistas.find (i); x != e->pistas.end()) s.insert (x->second); return s; };
+    oidas = { ahora ("solas"), ahora ("mudas") };
+    publicar();
+    return e->fuera;
 }
 
 juce::File Procesador::falta() const
@@ -700,12 +717,13 @@ void Procesador::getStateInformation (juce::MemoryBlock& destino)
     { const juce::SpinLock::ScopedLockType l (cerrojoEstado); d = guardables[0]; c = guardables[1]; p = perdida; }
     if (d == nullptr && p.isValid())
     {
-        for (const char* k : { "resultado", "audioResultado", "tempoUsado", "regionDesde", "regionHasta", "solas", "mudas", "verComo", "correcciones" }) if (p.hasProperty (k)) t.setProperty (k, p[k], nullptr);
+        for (const char* k : { "resultado", "audioResultado", "tempoUsado", "regionDesde", "regionHasta", "solas", "mudas", "verComo", "correcciones", "huellas" }) if (p.hasProperty (k)) t.setProperty (k, p[k], nullptr);
         if (const auto x = p.getChildWithName ("PISTAS"); x.isValid()) t.appendChild (x.createCopy(), nullptr);
     }
     if (const auto o = [this] { const juce::SpinLock::ScopedLockType l (cerrojoEstado); return oidasGuardadas; }(); ! (o == Oidas {})) { t.setProperty ("solas", texto (o.solas), nullptr); t.setProperty ("mudas", texto (o.mudas), nullptr); }
     if (d != nullptr && d != c)
     {
+        t.setProperty ("huellas", Edicion::huellas (*d), nullptr);   // las versiones anteriores no lo miran
         if (const auto b = Edicion::guardar (*d, *c); ! b.isEmpty()) t.setProperty ("correcciones", b, nullptr);
         if (const auto x = Edicion::guardarPistas (*d, *c); x.isValid()) t.appendChild (x, nullptr);   // las versiones anteriores no lo miran
     }

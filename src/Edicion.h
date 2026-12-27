@@ -62,6 +62,13 @@ public:
     /** Falso, y sin tocar nada, si los datos no son de este resultado o están dañados. conPaso: que se pueda deshacer. */
     bool cargar (const juce::MemoryBlock& notas, const juce::ValueTree& pistas = {}, bool conPaso = false);
 
+    /** Cómo es cada pista detectada, para reconocerla si se convierte otra vez: una línea por pista, con la huella de sus notas y su nombre. */
+    static juce::String huellas (const Resultado& detectado);
+    struct Encaje { std::map<int, int> pistas; juce::StringArray fuera; };   // de la pista de entonces a la de ahora, y las que pierden sus correcciones
+    /** Las correcciones de otra conversión del mismo audio, solo en las pistas que han salido igual. Las que se pasaron notas entre sí van juntas: o todas
+        o ninguna. Sin huellas, de versiones anteriores, se reconocen por su puesto y por cuántas notas tienen. Nada, y sin tocar nada, si ninguna encaja. */
+    std::optional<Encaje> cargarLoQueEncaje (const juce::MemoryBlock& notas, const juce::ValueTree& pistas, const juce::String& huellas);
+
     static constexpr double minima = 0.02;                  // lo más corta que se puede dejar una nota, en segundos
     static constexpr int maxPistas = 64;
 

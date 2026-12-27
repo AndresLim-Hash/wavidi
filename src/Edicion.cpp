@@ -253,13 +253,8 @@ bool Edicion::restaurarTodo()
 //==============================================================================
 namespace
 {
-/** Lo que cambia de «de» a «a», en orden. Devuelve cuántas. */
-int escribir (juce::OutputStream& m, const std::vector<NotaVista>& de, const std::vector<NotaVista>& a)
+void escribirCambios (juce::OutputStream& m, const std::map<int, const NotaVista*>& cambian)
 {
-    std::map<int, const NotaVista*> cambian;
-    for (const auto& x : de) cambian[x.id] = nullptr;
-    for (const auto& x : a)
-        if (x.id < (int) de.size() && x == de[(size_t) x.id]) cambian.erase (x.id); else cambian[x.id] = &x;
     m.writeInt ((int) cambian.size());
     for (const auto& [id, x] : cambian)
     {
@@ -269,17 +264,27 @@ int escribir (juce::OutputStream& m, const std::vector<NotaVista>& de, const std
         m.writeInt ((int) x->curva.size());
         for (const auto& q : x->curva) { m.writeDouble (q.t); m.writeDouble (q.semitonos); }
     }
+}
+
+/** Lo que cambia de «de» a «a», en orden. Devuelve cuántas. */
+int escribir (juce::OutputStream& m, const std::vector<NotaVista>& de, const std::vector<NotaVista>& a)
+{
+    std::map<int, const NotaVista*> cambian;
+    for (const auto& x : de) cambian[x.id] = nullptr;
+    for (const auto& x : a)
+        if (x.id < (int) de.size() && x == de[(size_t) x.id]) cambian.erase (x.id); else cambian[x.id] = &x;
+    escribirCambios (m, cambian);
     return (int) cambian.size();
 }
 
-/** Al revés: pone los cambios sobre las notas detectadas. Falso si los datos están dañados. */
-bool leerNotas (juce::MemoryInputStream& m, std::vector<NotaVista>& notas)
+using Leidas = std::map<int, std::optional<NotaVista>>;     // sin nota, borrada
+/** Al revés. Falso si los datos están dañados. */
+bool leerCambios (juce::MemoryInputStream& m, int detectadas, Leidas& leidas)
 {
     auto quedan = [&m] (juce::int64 n) { return n >= 0 && m.getNumBytesRemaining() >= n; };
     if (! quedan (4)) return false;
-    const int n = m.readInt(), detectadas = (int) notas.size();
+    const int n = m.readInt();
     if (! quedan ((juce::int64) n * 5)) return false;
-    std::map<int, std::optional<NotaVista>> leidas;
     for (int k = 0, anterior = -1; k < n; ++k)
     {
         if (! quedan (5)) return false;
@@ -301,6 +306,14 @@ bool leerNotas (juce::MemoryInputStream& m, std::vector<NotaVista>& notas)
             x->curva.push_back (y);
         }
     }
+    return true;
+}
+
+/** Pone los cambios sobre las notas detectadas. Falso si los datos están dañados. */
+bool leerNotas (juce::MemoryInputStream& m, std::vector<NotaVista>& notas)
+{
+    Leidas leidas;
+    if (! leerCambios (m, (int) notas.size(), leidas)) return false;
     std::map<int, const NotaVista*> nuevas;
     for (const auto& [id, x] : leidas) nuevas[id] = x ? &*x : nullptr;
     if (! nuevas.empty()) ponerNotas (notas, nuevas);
@@ -469,6 +482,151 @@ bool Edicion::cargar (const juce::MemoryBlock& b, const juce::ValueTree& pistas,
     if (conPaso) recordar (std::move (s));
     else { hechos.clear(); deshechos.clear(); }
     return true;
+}
+
+namespace
+{
+juce::String huella (const PistaVista& p)
+{
+    juce::MemoryOutputStream m;
+    m.writeBool (p.bateria);
+    for (const auto& n : p.notas) { m.writeInt (juce::roundToInt (n.inicio * 1000.0)); m.writeInt (juce::roundToInt (n.fin * 1000.0)); m.writeInt (n.tono); m.writeInt (n.vel); }
+    juce::uint64 h = 14695981039346656037ull;               // FNV-1a
+    const auto* d = static_cast<const juce::uint8*> (m.getData());
+    for (size_t i = 0; i < m.getDataSize(); ++i) h = (h ^ d[i]) * 1099511628211ull;
+    return juce::String::toHexString ((juce::int64) h);
+}
+}
+
+juce::String Edicion::huellas (const Resultado& r)
+{
+    juce::StringArray s;
+    for (const auto& p : r.pistas) s.add (huella (p) + " " + p.nombre.replaceCharacters ("\r\n", "  "));
+    return s.joinIntoString ("\n");
+}
+
+std::optional<Edicion::Encaje> Edicion::cargarLoQueEncaje (const juce::MemoryBlock& b, const juce::ValueTree& pistas, const juce::String& textoHuellas)
+{
+    if (original == nullptr) return {};
+    const int ahoraHay = (int) original->pistas.size();
+    const auto lineas = juce::StringArray::fromTokens (textoHuellas, "\n", {});
+    const bool conHuellas = textoHuellas.isNotEmpty();
+
+    // Lo que se guardó, tal cual: cuántas notas tenía cada pista y qué cambiaba en ella.
+    int habia = conHuellas ? lineas.size() : ahoraHay;
+    std::vector<int> cuantasNotas;
+    std::vector<Leidas> cambios;
+    if (! b.isEmpty())
+    {
+        const auto todo = descomprimir (b);
+        juce::MemoryInputStream m (todo, false);
+        if (m.getNumBytesRemaining() < 8 || m.readInt() != formato) return {};
+        const int n = m.readInt();
+        if (n < 0 || n > maxPistas || (conHuellas && n != habia) || m.getNumBytesRemaining() < (juce::int64) n * 4) return {};
+        habia = n;
+        for (int i = 0; i < n; ++i) cuantasNotas.push_back (m.readInt());
+        cambios.resize ((size_t) n);
+        for (int i = 0; i < n; ++i) if (! leerCambios (m, cuantasNotas[(size_t) i], cambios[(size_t) i])) return {};
+    }
+    if (habia > maxPistas) return {};
+    cambios.resize ((size_t) habia);
+
+    // Qué pista de ahora es cada una de las de entonces.
+    std::map<int, int> van;
+    if (conHuellas)
+    {
+        std::vector<juce::String> son;
+        for (const auto& p : original->pistas) son.push_back (huella (p));
+        std::set<int> usadas;
+        const auto busca = [&] (int i, int j) { if (! van.contains (i) && ! usadas.contains (j) && lineas[i].upToFirstOccurrenceOf (" ", false, false) == son[(size_t) j]) { van[i] = j; usadas.insert (j); } };
+        for (int i = 0; i < juce::jmin (habia, ahoraHay); ++i) busca (i, i);
+        for (int i = 0; i < habia; ++i) for (int j = 0; j < ahoraHay; ++j) busca (i, j);
+    }
+    else if (habia == ahoraHay)
+        for (int i = 0; i < habia; ++i)
+            if (cuantasNotas.empty() || cuantasNotas[(size_t) i] == (int) original->pistas[(size_t) i].notas.size()) van[i] = i;
+
+    // Las creadas van detrás de las detectadas, y sus notas, con ellas.
+    std::map<int, juce::ValueTree> rasgos;
+    for (const auto x : pistas)
+    {
+        const int i = x["i"];
+        if (i < 0 || i >= maxPistas || rasgos.contains (i) || (i >= habia && i != (int) cambios.size())) return {};
+        rasgos[i] = x;
+        if (i < habia) continue;
+        cambios.emplace_back();
+        if (const auto* d = x["notas"].getBinaryData())
+        {
+            const auto todo = descomprimir (*d);
+            juce::MemoryInputStream m (todo, false);
+            if (! leerCambios (m, 0, cambios.back())) return {};
+        }
+    }
+
+    // Las que se pasaron notas dependen unas de otras: si una no encaja, se quedarían notas repetidas o perdidas.
+    const int todas = (int) cambios.size();
+    std::vector<int> grupo;
+    for (int i = 0; i < todas; ++i) grupo.push_back (i);
+    for (int i = 0; i < todas; ++i)
+        for (const auto& [id, n] : cambios[(size_t) i])
+            if (id >= deOtra)
+            {
+                const int de = id / deOtra - 1;
+                if (de >= habia) return {};
+                const int a = grupo[(size_t) i], z = grupo[(size_t) de];
+                if (a != z) std::replace (grupo.begin(), grupo.end(), a, z);
+            }
+    std::set<int> rotos;
+    for (int i = 0; i < habia; ++i) if (! van.contains (i)) rotos.insert (grupo[(size_t) i]);
+
+    Encaje e { van, {} };
+    std::vector<const Leidas*> notasDe ((size_t) ahoraHay, nullptr);
+    std::vector<std::pair<int, int>> creadas;                // de entonces, de ahora
+    juce::ValueTree otras ("PISTAS");
+    bool algo = false;
+    const auto conIds = [&] (const Leidas& l)
+    {
+        std::map<int, const NotaVista*> m;
+        for (const auto& [id, n] : l) m[id >= deOtra ? (van.at (id / deOtra - 1) + 1) * deOtra + id % deOtra : id] = n ? &*n : nullptr;
+        return m;
+    };
+    std::map<int, juce::ValueTree> puestas;                  // por orden de las de ahora
+    for (int i = 0; i < todas; ++i)
+    {
+        const bool creada = i >= habia, cambiada = creada || ! cambios[(size_t) i].empty() || rasgos.contains (i);
+        if (! cambiada) continue;
+        if (rotos.contains (grupo[(size_t) i]))
+        {
+            auto nombre = rasgos.contains (i) ? rasgos[i]["nombre"].toString() : conHuellas ? lineas[i].fromFirstOccurrenceOf (" ", false, false) : i < ahoraHay ? original->pistas[(size_t) i].nombre : juce::String();
+            e.fuera.addIfNotAlreadyThere (nombre.trim().isEmpty() ? "Pista " + juce::String (i + 1) : nombre);
+            continue;
+        }
+        algo = true;
+        const int j = creada ? ahoraHay + (int) creadas.size() : van.at (i);
+        if (creada) { creadas.emplace_back (i, j); e.pistas[i] = j; }
+        else notasDe[(size_t) j] = &cambios[(size_t) i];
+        if (! rasgos.contains (i)) continue;
+        auto x = rasgos[i].createCopy();
+        x.setProperty ("i", j, nullptr);
+        if (creada && ! cambios[(size_t) i].empty())
+        {
+            juce::MemoryOutputStream m;
+            escribirCambios (m, conIds (cambios[(size_t) i]));
+            x.setProperty ("notas", comprimir (m), nullptr);
+        }
+        puestas[j] = x;
+    }
+    if (! algo) return {};
+    for (const auto& [j, x] : puestas) otras.appendChild (x, nullptr);
+
+    // Escrito como si fuera de esta conversión, se lee por el camino de siempre.
+    juce::MemoryOutputStream m;
+    m.writeInt (formato);
+    m.writeInt (ahoraHay);
+    for (const auto& p : original->pistas) m.writeInt ((int) p.notas.size());
+    for (const auto* l : notasDe) escribirCambios (m, l != nullptr ? conIds (*l) : std::map<int, const NotaVista*> {});
+    if (! cargar (comprimir (m), otras, true)) return {};
+    return e;
 }
 
 //==============================================================================

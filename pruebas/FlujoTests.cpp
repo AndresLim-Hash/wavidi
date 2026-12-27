@@ -789,8 +789,105 @@ int falta (const juce::File& salida, const juce::File& json)
     }
     {
         Procesador p; poner (p, vuelta); p.modo = "piano"; acaba (p, audio, nueva); ok (! p.edicion().hayCambios() && p.conversion.aviso().isNotEmpty(), "ni con otro «Que suena»");
-        auto v = juce::JSON::parse (nueva.getChildFile ("resultado.json")); v["pistas"][0]["notas"].getArray()->removeLast(); v["pistas"][0]["exactos"].getArray()->removeLast(); nueva.getChildFile ("resultado.json").replaceWithText (juce::JSON::toString (v, true));
-        Procesador q; poner (q, vuelta); acaba (q, audio, nueva); ok (q.resultado() != nullptr && ! q.edicion().hayCambios() && q.conversion.aviso().isNotEmpty(), "ni si salen otras notas");
+    }
+    // Sale distinta solo alguna pista: las demás recuperan lo suyo.
+    {
+        const auto bueno = juce::JSON::parse (nueva.getChildFile ("resultado.json")); const auto textoBueno = juce::JSON::toString (bueno, true);
+        const auto escribe = [&] (const std::function<void (juce::Array<juce::var>&)>& f) { auto v = juce::JSON::parse (textoBueno); f (*v["pistas"].getArray()); nueva.getChildFile ("resultado.json").replaceWithText (juce::JSON::toString (v, true)); nueva.getChildFile ("correcciones.dat").deleteFile(); };
+        const auto unaMenos = [] (juce::var& p) { p["notas"].getArray()->removeLast(); if (auto* x = p["exactos"].getArray()) x->removeLast(); if (auto* x = p["curvas"].getArray(); x != nullptr && x->size() > p["notas"].size()) x->removeLast(); };
+        const auto mover1 = [] (juce::var& p) { auto& n = p["notas"].getArray()->getReference (3); n.getArray()->set (1, (double) n[1] + 0.05); };
+        const auto sinHuellas = [&] (const juce::MemoryBlock& m) { auto x = arbol (m); x.removeProperty ("huellas", nullptr); juce::MemoryOutputStream o; x.writeToStream (o); return o.getMemoryBlock(); };
+        std::shared_ptr<const Resultado> todo;
+        { escribe ([] (auto&) {}); Procesador p; poner (p, vuelta); acaba (p, audio, nueva); todo = p.resultado(); ok (p.edicion().hayCambios() && p.conversion.aviso().isEmpty(), "si sale igual, vuelve todo"); }
+        const auto igualPista = [] (const PistaVista& x, const PistaVista& y) { return x.notas == y.notas && x.rasgos() == y.rasgos(); };
+        ok (arbol (vuelta)["huellas"].toString().isNotEmpty(), "el proyecto guarda la huella de cada pista, tambien sin su carpeta");
+
+        for (const bool antiguo : { false, true })
+        {
+            const juce::String de = antiguo ? " (proyecto de antes, sin huellas)" : "";
+            escribe ([&] (auto& ps) { unaMenos (ps.getReference (0)); });
+            Procesador q; poner (q, antiguo ? sinHuellas (vuelta) : vuelta); acaba (q, audio, nueva);
+            const auto r = q.resultado(), d = q.detectado();
+            bool bien = r != nullptr && r->pistas.size() == todo->pistas.size();
+            for (size_t i = 1; bien && i < r->pistas.size(); ++i) bien = igualPista (r->pistas[i], todo->pistas[i]);
+            ok (bien && igualPista (r->pistas[0], d->pistas[0]), "cambia una pista: las otras recuperan lo suyo y esa se queda como ha salido" + de);
+            ok (q.conversion.aviso().contains (d->pistas[0].nombre) && q.conversion.aviso().startsWith ("Vuelven"), "y se dice cual: " + q.conversion.aviso());
+            ok (q.loOido() == Oidas { { 1 }, { 2 } } && q.escucha.region() == juce::Range<double> (2.0, 4.0), "con S, M y region" + de);
+            const auto m = bytesDe (q.midi (false));
+            { Procesador z; poner (z, sacar (q)); ok (z.resultado() != nullptr && bytesDe (z.midi (false)) == m, "guardar y abrir lo conserva" + de); }
+            ok (q.deshacer() && ! q.edicion().hayCambios() && q.rehacer() && bytesDe (q.midi (false)) == m, "se deshace y se rehace de una vez" + de);
+            if (! antiguo) { std::unique_ptr<juce::AudioProcessorEditor> base (q.createEditor()); base->setSize (1200, 780); esperaMs (120); captura (*base, salida.getChildFile ("3_una_no_encaja.png"), 1.5f); ok (sinPisarse (dynamic_cast<Editor&> (*base)), "el aviso cabe"); }
+        }
+        {
+            escribe ([&] (auto& ps) { mover1 (ps.getReference (0)); });
+            Procesador q; poner (q, vuelta); acaba (q, audio, nueva);
+            ok (q.resultado() != nullptr && igualPista (q.resultado()->pistas[0], q.detectado()->pistas[0]) && igualPista (q.resultado()->pistas[1], todo->pistas[1]) && q.conversion.aviso().isNotEmpty(), "con las mismas notas en numero pero otras, la huella lo nota");
+        }
+        // Notas pasadas de una pista a otra.
+        juce::MemoryBlock pasadas; std::shared_ptr<const Resultado> conPasadas; int cuantasPasadas = -1;
+        {
+            escribe ([] (auto&) {}); Procesador p; poner (p, estadoCon (nueva.getChildFile ("resultado.json"))); p.ultimoAudio = p.audioResultado = audio;
+            Eleccion x; for (int i = 0; i < 6; ++i) x.insert ({ 0, p.resultado()->pistas[0].notas[(size_t) i * 3].id });
+            p.editar (Editar::pasar (p.edicion(), x, 1)); p.editar (Editar::renombrar (*p.resultado(), 4, "Contrabajo")); p.editar (Editar::crear (*p.resultado(), "Flauta", 73, false));
+            Eleccion y; for (int i = 0; i < 4; ++i) y.insert ({ 2, p.resultado()->pistas[2].notas[(size_t) i * 2].id });
+            p.editar (Editar::pasar (p.edicion(), y, (int) p.resultado()->pistas.size() - 1));
+            conPasadas = p.resultado(); cuantasPasadas = p.edicion().cuantas(); auto s = arbol (sacar (p)); s.setProperty ("resultado", suya.getChildFile ("resultado.json").getFullPathName(), nullptr); juce::MemoryOutputStream o; s.writeToStream (o); pasadas = o.getMemoryBlock();
+        }
+        for (const bool antiguo : { false, true })
+        {
+            escribe ([&] (auto& ps) { unaMenos (ps.getReference (0)); });
+            Procesador q; poner (q, antiguo ? sinHuellas (pasadas) : pasadas); acaba (q, audio, nueva);
+            const auto r = q.resultado(), d = q.detectado();
+            ok (r != nullptr && r->pistas.size() == 7 && igualPista (r->pistas[0], d->pistas[0]) && igualPista (r->pistas[1], d->pistas[1]), "las que se pasaron notas van juntas: ni repetidas ni perdidas");
+            ok (r->pistas.size() == 7 && r->pistas[4].nombre == "Contrabajo" && igualPista (r->pistas[2], conPasadas->pistas[2]) && igualPista (r->pistas[6], conPasadas->pistas[6]), "y la creada vuelve con las notas que se llevo");
+            ok (q.conversion.aviso().contains ("2 pistas"), q.conversion.aviso());
+        }
+        {
+            escribe ([&] (auto& ps) { ps.swap (0, 3); ps.swap (1, 2); });
+            Procesador q; poner (q, pasadas); acaba (q, audio, nueva);
+            const auto r = q.resultado(); const int a[] { 3, 2, 1, 0, 4, 5, 6 };
+            bool bien = r != nullptr && r->pistas.size() == 7 && q.conversion.aviso().isEmpty();
+            for (size_t i = 0; bien && i < 7; ++i)
+            {
+                const auto &x = r->pistas[(size_t) a[i]], &y = conPasadas->pistas[i];
+                bien = x.nombre == y.nombre && x.notas.size() == y.notas.size();
+                for (size_t k = 0; bien && k < x.notas.size(); ++k) bien = x.notas[k].inicio == y.notas[k].inicio && x.notas[k].tono == y.notas[k].tono;
+            }
+            ok (bien, "si salen en otro orden, cada una va a la suya, con las notas pasadas");
+            ok (q.edicion().cuantas() == cuantasPasadas, "y las pasadas siguen sabiendo de donde vienen (" + juce::String (cuantasPasadas) + " cambiadas)");
+            escribe ([&] (auto& ps) { ps.remove (2); });
+            Procesador z; poner (z, pasadas); acaba (z, audio, nueva);
+            ok (z.resultado() != nullptr && z.resultado()->pistas.size() == 5 && z.resultado()->pistas[3].nombre == "Contrabajo" && igualPista (z.resultado()->pistas[0], conPasadas->pistas[0]), "si falta una, las demas vuelven y la creada con sus notas no: " + z.conversion.aviso());
+            Procesador w; poner (w, sinHuellas (pasadas)); acaba (w, audio, nueva);
+            ok (w.resultado() != nullptr && ! w.edicion().hayCambios() && w.conversion.aviso().contains ("no encajan"), "sin huellas y con otro numero de pistas no se arriesga");
+        }
+        {
+            escribe ([&] (auto& ps) { for (auto& x : ps) mover1 (x); });
+            Procesador q; poner (q, [&] { auto x = arbol (vuelta); x.removeChild (x.getChildWithName ("PISTAS"), nullptr); return con (x, "division", 0); }()); acaba (q, audio, nueva);
+            ok (q.resultado() != nullptr && ! q.edicion().hayCambios() && q.conversion.aviso().contains ("no encajan"), "si no encaja ninguna, se dice y no se toca nada");
+        }
+        // Datos dañados: ni se cae ni deja nada raro.
+        {
+            escribe ([&] (auto& ps) { unaMenos (ps.getReference (0)); });
+            juce::Random z (7); int raros = 0;
+            const auto r = Resultado::leer (nueva.getChildFile ("resultado.json")); const auto s = arbol (pasadas); const auto bueno2 = *s["correcciones"].getBinaryData();
+            for (int k = 0; k < 400; ++k)
+            {
+                auto b = bueno2; auto ps = s.getChildWithName ("PISTAS").createCopy(); auto h = s["huellas"].toString();
+                juce::MemoryInputStream mi (b, false); juce::GZIPDecompressorInputStream g (mi); juce::MemoryBlock crudo; { juce::MemoryOutputStream o (crudo, false); o.writeFromInputStream (g, -1); }
+                for (int j = 0; j <= z.nextInt (3); ++j) crudo[z.nextInt (z.nextBool() ? 40 : (int) crudo.getSize())] = (char) z.nextInt (256);
+                if (z.nextInt (4) == 0) crudo.setSize ((size_t) z.nextInt ((int) crudo.getSize()));
+                b.reset(); { juce::MemoryOutputStream o (b, false); juce::GZIPCompressorOutputStream c (o, 6); c.write (crudo.getData(), crudo.getSize()); }
+                if (z.nextInt (3) == 0) ps.getChild (z.nextInt (ps.getNumChildren())).setProperty ("i", z.nextInt (80) - 5, nullptr);
+                if (z.nextInt (3) == 0) h = h.substring (z.nextInt (h.length()));
+                if (z.nextInt (3) == 0) h = {};
+                Edicion e; e.nuevo (r); e.cargarLoQueEncaje (b, ps, h);
+                for (const auto& p : e.actual()->pistas) for (size_t i = 0; i < p.notas.size(); ++i) { const auto& n = p.notas[i]; if (! (n.fin > n.inicio) || n.tono < 0 || n.vel < 1 || (i > 0 && n.inicio < p.notas[i - 1].inicio)) ++raros; }
+                if (e.hayCambios()) { e.deshacer(); if (e.hayCambios()) ++raros; }
+            }
+            ok (raros == 0, "400 veces con los datos danados: nada raro" + (raros ? ": " + juce::String (raros) : juce::String()));
+        }
+        nueva.getChildFile ("correcciones.dat").deleteFile(); nueva.getChildFile ("resultado.json").replaceWithText (textoBueno);
     }
     // Lo que se abra después no hereda nada, y una instancia con algo abierto no se queda a medias.
     {
