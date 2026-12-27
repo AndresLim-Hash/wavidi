@@ -324,7 +324,7 @@ int ventana (const juce::File& salida, const juce::File& json)
     e.verNotas (true, n); esperaMs (30); captura (e, salida.getChildFile ("8_nueva.png"), 1.5f);
     barra.buscarDudosas (true); ok (barra.buscando() && rollo.tecla (juce::KeyPress (juce::KeyPress::escapeKey)) && ! barra.buscando(), "Esc cierra Dudosas");
     // Quitar la que se está mirando.
-    e.editar (false); e.verNotas (false); e.ordenPista (n, MenuPistas::quitar); esperaMs (30); e.verNotas (true); esperaMs (30);
+    e.editar (false); e.verNotas (false); e.ordenPista (n, MenuPistas::quitar); esperaMs (30); e.verNotas (true); esperaMs (250);
     ok (e.tramo().pista == -1, "al quitar la que se miraba, se ven todas");
     // Y con todo eso, el proyecto se reabre igual.
     juce::MemoryBlock g; p.getStateInformation (g);

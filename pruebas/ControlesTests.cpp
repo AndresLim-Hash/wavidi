@@ -377,7 +377,7 @@ int pruebaControles (const juce::File& salida, const juce::File& json)
     {
         ++vistas; esperaMs (40);
         const auto previo = p.porDeshacer(); const int n = p.cambios; const auto antes = huella (e()), antesT = tramoVisto (e());
-        daw.veces = 0; usa(); esperaMs (90);
+        daw.veces = 0; usa(); esperaMs (250);
         const auto h = huella (e()), t = tramoVisto (e());
         juce::StringArray mal;
         if (h == antes && t == antesT) mal.add ("no hace nada");

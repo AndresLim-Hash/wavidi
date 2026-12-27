@@ -34,7 +34,7 @@ clap-validator: 27 o 28 pruebas pasan, según la vez, y 14 no se aplican. Una se
 
 ### Pendiente en Mac
 
-1. **Las pruebas de la ventana no están pasadas.** Fallaron 5 de 7 grupos. Casi todos los fallos vienen de que las pruebas pulsaban Ctrl donde en Mac es Cmd. Están corregidas, pero sin repetir: GitHub no arranca más Mac hasta resolver un pago o un límite de gasto de la cuenta. Hay dos sin explicación segura: al reabrir un proyecto, y al moverse con la rueda y Mayús.
+1. **Las pruebas de la ventana no están pasadas.** Fallaron 5 de 7 grupos. Casi todos los fallos vienen de que las pruebas pulsaban Ctrl donde en Mac es Cmd. Están corregidas, pero sin repetir: GitHub no arranca más Mac hasta resolver un pago o un límite de gasto de la cuenta. Los otros dos, al reabrir un proyecto y al moverse con la rueda y Mayús, eran pruebas que guardaban antes de que la ventana apuntara su posición, cosa que hace unas 30 veces por segundo. Sin esa espera salen igual en Windows; ahora esperan más (27-12-2026).
 2. **El `.dmg` actual tiene un defecto.** «Preparar WAVIDI» muestra cinco veces «No se ha podido terminar» sin ser verdad; sigue y acaba bien. Corregido en el código, falta volver a crear el `.dmg`.
 3. La ventana del programa suelto no se llegó a ver: la tapaba el permiso de micrófono de macOS.
 4. No se ha probado en ningún DAW de Mac.
