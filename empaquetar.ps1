@@ -1,15 +1,16 @@
 # Crea dist\Instalar WAVIDI <version>.exe, y su .bin, con el plugin compilado (VST3, CLAP y programa suelto), el motor, los modelos y las guias.
-#   powershell -ExecutionPolicy Bypass -File empaquetar.ps1 [-Compilado <carpeta>] [-Compresion lzma2/normal] [-SoloPreparar]
+#   powershell -ExecutionPolicy Bypass -File empaquetar.ps1 [-Compilado <carpeta>] [-Compresion lzma2/normal] [-SoloPreparar] [-Motor <carpeta>]
+# -Motor: de donde salen el motor y los modelos, y donde quedan build_instalador y dist, si se empaqueta desde otro arbol de trabajo de git.
 # Lo que se empaqueta queda en build_instalador (7 GB): la proxima vez solo se copia lo que haya cambiado.
-param([string] $Compilado = (Join-Path $PSScriptRoot 'build'), [string] $Compresion = 'lzma2/normal', [switch] $SoloPreparar)
+param([string] $Compilado = (Join-Path $PSScriptRoot 'build'), [string] $Compresion = 'lzma2/normal', [switch] $SoloPreparar, [string] $Motor = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $version = [regex]::Match((Get-Content (Join-Path $root 'CMakeLists.txt') -Raw), 'project\(AudioToMidi VERSION ([\d.]+)').Groups[1].Value
 $iscc = @((Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 7\ISCC.exe'), (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'No encuentro Inno Setup 7 (ISCC.exe): https://jrsoftware.org/isdl.php' }
 $art = Join-Path $Compilado 'AudioToMidi_artefacts\Release'
-$stage = Join-Path $root 'build_instalador'
-$out = Join-Path $root 'dist'
+$stage = Join-Path $Motor 'build_instalador'
+$out = Join-Path $Motor 'dist'
 
 $bin = "$art\VST3\WAVIDI.vst3\Contents\x86_64-win\WAVIDI.vst3"
 foreach ($f in $bin, "$art\Standalone\WAVIDI.exe", "$art\CLAP\WAVIDI.clap") {
@@ -25,16 +26,16 @@ function Copy-Tree([string] $Desde, [string] $A, [string[]] $Mas) {
 }
 # El motor, sin lo que solo sirve para desarrollar ni los modelos que no se usan. __pycache__ se hace despues.
 $sinCache = '/XD', '__pycache__', '.git', '.cache'
-Copy-Tree "$root\motor\python" "$stage\motor\python" (@('/XF', '*.pdb', '*.lib', '*.pyc') + $sinCache)
-Copy-Tree "$root\motor\venv\Lib" "$stage\motor\venv\Lib" (@('/XF', '*.pdb', '*.lib', '*.pyc') + $sinCache + @("$root\motor\venv\Lib\site-packages\torch\include", "$root\motor\venv\Lib\site-packages\pip"))
-foreach ($d in 'atm', 'bin', 'libs_yourmt3') { Copy-Tree "$root\motor\$d" "$stage\motor\$d" (@('/XF', '*.pyc') + $sinCache) }
+Copy-Tree "$Motor\motor\python" "$stage\motor\python" (@('/XF', '*.pdb', '*.lib', '*.pyc') + $sinCache)
+Copy-Tree "$Motor\motor\venv\Lib" "$stage\motor\venv\Lib" (@('/XF', '*.pdb', '*.lib', '*.pyc') + $sinCache + @("$Motor\motor\venv\Lib\site-packages\torch\include", "$Motor\motor\venv\Lib\site-packages\pip"))
+foreach ($d in 'atm', 'bin', 'libs_yourmt3') { Copy-Tree "$Motor\motor\$d" "$stage\motor\$d" (@('/XF', '*.pyc') + $sinCache) }
 New-Item -ItemType Directory -Force $out, "$stage\motor\venv\Scripts", "$stage\Manual", "$stage\App" | Out-Null
-Copy-Item "$root\motor\venv\Scripts\python.exe", "$root\motor\venv\Scripts\pythonw.exe" "$stage\motor\venv\Scripts" -Force
-Copy-Item "$root\motor\convertir.py", "$root\motor\yourmt3.py" "$stage\motor" -Force
-Copy-Tree "$root\modelos" "$stage\modelos" ('/XF', 'GAME-1.0-large.zip', 'piano.pth', 'guitar-gaps.pth', 'yourmt3-ps.safetensors', '/XD', 'muscriptor-large', 'comparar')
+Copy-Item "$Motor\motor\venv\Scripts\python.exe", "$Motor\motor\venv\Scripts\pythonw.exe" "$stage\motor\venv\Scripts" -Force
+Copy-Item "$Motor\motor\convertir.py", "$Motor\motor\yourmt3.py" "$stage\motor" -Force
+Copy-Tree "$Motor\modelos" "$stage\modelos" ('/XF', 'GAME-1.0-large.zip', 'piano.pth', 'guitar-gaps.pth', 'yourmt3-ps.safetensors', '/XD', 'muscriptor-large', 'comparar')
 Remove-Item "$stage\modelos\guitar-gaps.pth" -ErrorAction SilentlyContinue   # robocopy no quita lo excluido que ya estaba de antes
 foreach ($v in 'ADTOF-pytorch', 'GAME', 'beat_this', 'bs-roformer-infer', 'hf_midi_transcription', 'piano_transcription_inference', 'YourMT3') {
-    Copy-Tree "$root\vendor\$v" "$stage\vendor\$v" (@('/XF', '*.pyc') + $sinCache + @("$root\vendor\YourMT3\amt\logs"))
+    Copy-Tree "$Motor\vendor\$v" "$stage\vendor\$v" (@('/XF', '*.pyc') + $sinCache + @("$Motor\vendor\YourMT3\amt\logs"))
 }
 # Ya compilado: en Archivos de programa el motor no puede guardar sus .pyc, y arrancaria despacio cada vez. Sin mirar fechas, que el instalador redondea.
 $python = Get-Item "$stage\motor\python\cpython-*\python.exe"
