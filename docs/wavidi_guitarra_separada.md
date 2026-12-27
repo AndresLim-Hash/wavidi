@@ -1,6 +1,6 @@
 # Guitarra: enseñar al modelo con audio separado
 
-27-12-2026. **Prueba pequeña superada.** El modelo afinado mejora en los cuatro exámenes. El plugin aún no lo usa.
+27-12-2026. **Prueba pequeña superada.** El modelo afinado mejora en los tres exámenes. El plugin aún no lo usa.
 
 ## Resultado
 
