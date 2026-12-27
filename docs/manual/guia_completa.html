@@ -23,13 +23,13 @@ al compás, con una pista por instrumento.</p>
 
 <h2 class="cap" id="ventana"><span class="n">2</span>La ventana</h2>
 <figure class="anotada"><img src="capturas/pistas.png" alt="La ventana completa con sus controles numerados">
-<!--MARCAS archivo:1:b p.Recientes:2:b p.Abrir_audio…:3:b p.Qué_suena:4:b p.Convertir:5:b p.Deshacer:6:b ayuda:7:b p.PISTAS:8 p.NOTAS:9 p.EDITAR:10 p.Seguir:11 p.−:12 p.Todo:13 mapa:14 onda:15 pista:16:158,28 pista:17:196,28 pista:18:224,28 p.Tempo:19:i p.±2:20:i p.Escuchar:21 p.Los_dos:22:b p.Igualar_volumen:23:i p.MIDI_fiel:24 p.MIDI_cuantizado:25 p.Rejilla_del_MIDI_cuantizado:26:b p.Ajuste:27:b-->
+<!--MARCAS archivo:1:i p.Recientes:2:b p.Abrir_audio…:3:b p.Qué_suena:4:b p.Convertir:5:i p.Deshacer:6:b ayuda:7:b p.PISTAS:8 p.NOTAS:9 p.EDITAR:10 p.Seguir:11 p.−:12 p.Todo:13 mapa:14 onda:15 pista:16:158,28 pista:17:196,28 pista:18:224,28 p.Tempo:19:i p.±2:20:i p.Escuchar:21 p.Los_dos:22:b p.Igualar_volumen:23:i p.MIDI_fiel:24 p.MIDI_cuantizado:25 p.Rejilla_del_MIDI_cuantizado:26:b p.Ajuste:27:b p.Clip_de_Live:28:b p.Enviar_fiel:29:b-->
 </figure>
 <ul class="leyenda">
 <li><b class="k">1</b>El audio elegido</li><li><b class="k">2</b>Conversiones anteriores</li><li><b class="k">3</b>Abrir audio</li><li><b class="k">4</b>Qué suena</li><li><b class="k">5</b>Convertir o cancelar</li><li><b class="k">6</b>Deshacer y rehacer</li><li><b class="k">7</b>Visita guiada, ayuda, guías, modelos y tamaño</li>
 <li><b class="k">8</b>Una fila por instrumento</li><li><b class="k">9</b>Piano roll</li><li><b class="k">10</b>Corregir</li><li><b class="k">11</b>La vista acompaña a la escucha</li><li><b class="k">12</b>Alejar y acercar</li><li><b class="k">13</b>Ver el audio entero</li><li><b class="k">14</b>El audio entero, con lo que se ve</li>
 <li><b class="k">15</b>La onda real</li><li><b class="k">16</b>Escuchar sola o callar</li><li><b class="k">17</b>Los MIDI de esa pista</li><li><b class="k">18</b>Menú de la pista</li><li><b class="k">19</b>De dónde sale el tempo</li><li><b class="k">20</b>Rango del pitch bend</li><li><b class="k">21</b>Escuchar</li>
-<li><b class="k">22</b>Original, los dos o MIDI</li><li><b class="k">23</b>Igualar volumen</li><li><b class="k">24</b>MIDI fiel</li><li><b class="k">25</b>MIDI cuantizado</li><li><b class="k">26</b>Rejilla</li><li><b class="k">27</b>Cuánto se ajusta</li></ul>
+<li><b class="k">22</b>Original, los dos o MIDI</li><li><b class="k">23</b>Igualar volumen</li><li><b class="k">24</b>MIDI fiel</li><li><b class="k">25</b>MIDI cuantizado</li><li><b class="k">26</b>Rejilla</li><li><b class="k">27</b>Cuánto se ajusta</li><li><b class="k">28</b>Convertir el clip de Live</li><li><b class="k">29</b>Enviar los MIDI a Live</li></ul>
 <h3>Tamaño</h3>
 <p>Estira la ventana por la esquina, o elige del 75 al 200 % en el botón <kbd>?</kbd>, <strong>Tamaño de la ventana</strong>. Se recuerda en cada proyecto.</p>
 <h3>Deshacer y guardar</h3>
@@ -130,6 +130,13 @@ confundir más alto con mejor; no toca los MIDI. Para una comparación de verdad
 <p><strong>Rejilla</strong>: en automática, WAVIDI decide pulso a pulso entre semicorcheas y tresillos. También puedes fijar negras, corcheas, semicorcheas, fusas o tresillos. <strong>Ajuste</strong>: al 100 % las notas caen justo encima; con menos, conservan parte de su sitio.</p>
 <p>Un clic en una ficha guarda el archivo donde elijas. Si cambias algo y vuelves a arrastrar, se escribe otro archivo: el que ya está en tu proyecto no cambia.</p>
 <div class="caja atencion"><span class="et">En Ableton Live</span><p>Suelta los de todas las pistas en el <strong>hueco vacío a la altura de los clips</strong>: crea una pista por instrumento. Más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta.</p></div>
+<h3>Sin arrastrar, con MASTER LINK</h3>
+<p>Con el dispositivo <strong>MASTER LINK</strong> en una pista MIDI de tu proyecto de Live, WAVIDI y Live se hablan:</p>
+<table><tbody>
+<tr><td class="m">Clip de Live</td><td>Convierte el clip de audio que tengas seleccionado, solo el trozo que usa y con su tempo. Si está apagado, deja el ratón encima: dice qué falta.</td></tr>
+<tr><td class="m">Enviar fiel<br>Enviar cuant.</td><td>Crean los clips MIDI en la vista <strong>Session</strong>: una pista nueva por instrumento o, si solo hay uno, en la pista MIDI seleccionada.</td></tr>
+</tbody></table>
+<div class="caja atencion"><span class="et">Pitch bend</span><p>No viaja con estos botones: para llevar los vibratos, arrastra el MIDI. Para que las notas caigan justo donde suena el clip, envía el fiel.</p></div>
 
 <h2 class="cap" id="recientes"><span class="n">10</span>Conversiones anteriores</h2>
 <figure class="media recorte bajo"><img src="capturas/recientes.png" alt="La lista de conversiones anteriores"></figure>

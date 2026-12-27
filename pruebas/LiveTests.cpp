@@ -80,6 +80,14 @@ juce::AudioBuffer<float> leer (const juce::File& f)
 Clip clipDe (const juce::File& f, double a, double b) { return { Clip::Kind::Audio, "Voz ñ / 1", f.getFullPathName().toStdString(), true, a, b, 120.0, 0.0 }; }
 }
 
+/** Para las capturas de las guías: como si hubiera un MASTER LINK con un clip seleccionado. */
+void fingirLive (const juce::File& audio)
+{
+    const auto r = masterlink::Receiver::shared();
+    Osc ("/ml/key").i (1).i (0).i (2741).s ("mayor").dar (*r);
+    Osc ("/ml/clip").i (1).s (audio.getFileNameWithoutExtension().toStdString()).s (audio.getFullPathName().toStdString()).i (1).f (0.0f).f (8.0f).f (96.0f).f (0.0f).dar (*r);
+}
+
 int pruebaLive (const juce::File& salida, const juce::File& json)
 {
     salida.createDirectory();

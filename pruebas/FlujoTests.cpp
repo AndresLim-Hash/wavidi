@@ -12,6 +12,7 @@
 void mandarTeclas (void* ventana, const std::string& texto);
 void ponerTecla (int tecla, bool pulsada);
 extern const int teclaCtrl, teclaMayus;
+void fingirLive (const juce::File& audio);
 
 namespace
 {
@@ -626,7 +627,7 @@ int capturas (const juce::File& salida, const juce::File& hechas)
     Procesador p; p.setPlayConfigDetails (2, 2, 44100, 512); p.prepareToPlay (44100, 512);
     std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor()); auto& e = dynamic_cast<Editor&> (*base);
     e.addToDesktop (0); e.setTopLeftPosition (-3000, 0); e.setVisible (true); e.setSize (1200, 780);
-    const auto foto = [&] (const char* n) { esperaMs (120); captura (e, salida.getChildFile (juce::String (n) + ".png"), 1.5f); };
+    const auto foto = [&] (const char* n) { fingirLive (l[1].carpeta.getChildFile ("escucha.wav")); esperaMs (400); captura (e, salida.getChildFile (juce::String (n) + ".png"), 1.5f); };
     juce::DynamicObject::Ptr todo (new juce::DynamicObject());
     const auto apunta = [&] (const juce::String& vista, const juce::Component& de, juce::Point<int> desde)
     {

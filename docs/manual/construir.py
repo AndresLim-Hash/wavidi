@@ -15,7 +15,7 @@ VERSION = re.search(r"project\(AudioToMidi VERSION ([\d.]+)", (AQUI / "../../CMa
 W, H, MM = 1200, 780, 72 / 25.4
 MAPA = json.loads((AQUI / "capturas/controles.json").read_text(encoding="utf-8"))
 # Lo que la ventana dibuja sin ser un control: src/Editor.cpp y src/ui/Vistas.h.
-MAPA |= {"archivo": [224, 10, 392, 34], "ayuda": [1160, 14, 28, 26], "pista": [12, 237, 214, 62], "mapa": [226, 98, 956, 22], "onda": [226, 146, 956, 88]}
+MAPA |= {"archivo": [224, 10, 484, 34], "ayuda": [1160, 14, 28, 26], "pista": [12, 237, 214, 62], "mapa": [226, 98, 956, 22], "onda": [226, 146, 956, 88]}
 DOCS = {"guia_rapida.html": "Guía rápida", "guia_completa.html": "Guía completa"}
 PDF = {"guia_rapida.html": "WAVIDI-Guia-rapida.pdf", "guia_completa.html": "WAVIDI-Guia-completa.pdf"}
 
