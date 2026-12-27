@@ -1,8 +1,8 @@
-﻿; MASTER LINK en el instalador de un plugin. Copia de MasterLink/instalador: los cambios se hacen allí.
+﻿[CustomMessages]
+; MASTER LINK en el instalador de un plugin. Copia de MasterLink/instalador: los cambios se hacen allí.
 ; Se incluye al final del .iss, que tiene que definir EnPrueba() y Comun(). El dispositivo queda en la carpeta del plugin y, para que
 ; salga en el navegador de Live, en la User Library. Esa copia la comparten varios plugins: no se quita al desinstalar, y solo se
 ; cambia por una más nueva (empaquetar.ps1 le pone al archivo la fecha de fecha.txt).
-[CustomMessages]
 es.CompMasterLink=MASTER LINK (dispositivo de Max for Live: comunica Ableton Live con el plugin)
 en.CompMasterLink=MASTER LINK (Max for Live device: connects Ableton Live with the plugin)
 es.DoneMasterLink=%n%nPara comunicarlo con Ableton Live, busca MASTER LINK en el navegador de Live y ponlo en una pista MIDI. Hace falta Max for Live.
