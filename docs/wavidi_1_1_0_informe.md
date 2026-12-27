@@ -1,4 +1,4 @@
-# WAVIDI 1.1.0
+# WAVIDI 1.1.0 y 1.1.1
 
 27-12-2026. Los números salen de pruebas hechas.
 
@@ -45,7 +45,7 @@ Live 12.4.5, con una copia de un proyecto guardado con la 1.0.0 cuya carpeta de 
 - Guardar, cerrar Live y reabrir: vuelven la conversión, la región y el pitch bend. Live cierra limpio.
 - No probado en Live: arrastrar audio desde el Explorador y mover notas con Ctrl.
 
-## Arreglado después de instalarla (en el código, sin instalar)
+## 1.1.1: las correcciones, al convertir otra vez
 
 Si falta la carpeta de una conversión y se convierte otra vez el mismo audio, las correcciones eran todo o nada: bastaba con que la guitarra saliera distinta para perder las de todas las pistas. Ahora vuelven las de las pistas que salen igual y WAVIDI dice cuáles no.
 
@@ -53,13 +53,21 @@ Si falta la carpeta de una conversión y se convierte otra vez el mismo audio, l
 - El proyecto guarda además una huella de cada pista, para reconocerla aunque salga en otro orden. En los proyectos anteriores no está: se reconocen por su puesto y su número de notas, y si cambia el número de pistas no se recupera nada.
 - Abrir un proyecto que conserva su carpeta funciona como antes: ese camino no se ha tocado.
 
-Pruebas: recorridos de la ventana 184 bien (25 nuevos, con 400 casos de datos dañados); edición 209, más 142 de ratón y teclado con tres canciones; 1.033 controles; proyectos cruzados con las versiones 0.2.0 a 1.0.0, 33. Falta probarlo en Live.
+Pruebas: recorridos de la ventana 184 bien (25 nuevos, con 400 casos de datos dañados); edición 209, más 142 de ratón y teclado con tres canciones; 1.033 controles; proyectos cruzados con las versiones 0.2.0 a 1.0.0, 33.
+
+**Instalada y probada en Live 12.4.5 (27-12-2026)**, con el proyecto de la 1.0.0 que las perdía. Instalador: código 0, sin reiniciar; plugin, CLAP, programa y modelo idénticos a los compilados.
+
+- Tras «Convertir otra vez», WAVIDI dice «Vuelven las correcciones, menos las de Lead: ha salido distinta» (la guitarra, con el nombre que se le había puesto). En el .als guardado, las de las otras pistas son idénticas a las originales, también las notas pasadas de Piano 2 a teclas y de Bajo a Guitarra 2.
+- Deshacer y rehacer, bien. Al arrastrar el MIDI llegan 5 clips con 208, 250, 213, 60 y 122 notas, las que muestra WAVIDI. Guardar y reabrir lo conserva todo y Live cierra limpio.
+- El S (solo) de una pista que ha salido distinta tampoco vuelve; el de las demás, y el M, sí.
+
+Con el binario final, proyectos cruzados con las versiones 0.2.0 a 1.1.0: 36 bien. El validador de Steinberg y pluginval se pasaron a la 1.1.0, no a la 1.1.1.
 
 ## Pendiente
 
-- **Mac:** los guiones ya llevan el modelo nuevo, pero no se ha compilado ni hay `.dmg` de la 1.1.0. Falta que GitHub vuelva a arrancar los Mac.
+- **Mac:** los guiones ya llevan el modelo nuevo, pero no se ha compilado ni hay `.dmg` de la 1.1.1. Falta que GitHub vuelva a arrancar los Mac.
 - No hay canciones reales con notas anotadas para medir la mejora en tu tipo de música.
 
 ## Archivos y vuelta atrás
 
-`dist/Instalar WAVIDI 1.1.0.exe` y su `.bin` van juntos. Para volver: el instalador 1.0.0, también en `dist`, o `respaldos/{plugin,motor}-1.0.0` (con el modelo de guitarra anterior).
+`dist/Instalar WAVIDI 1.1.1.exe` y su `.bin` van juntos. Para volver: los instaladores 1.1.0 y 1.0.0, también en `dist`, o `respaldos/{plugin,motor}-1.0.0` (con el modelo de guitarra anterior).
