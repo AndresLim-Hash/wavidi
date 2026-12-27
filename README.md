@@ -26,7 +26,7 @@ WAVIDI y la antigua AudioToMidi tienen el mismo identificador: solo puede haber 
 | Instrumento | Modelo | Licencia |
 |---|---|---|
 | Piano | Transkun V2 | MIT |
-| Guitarra, bajo, saxo | hf_midi_transcription (Riley, Edwards y Dixon) | MIT según el paquete |
+| Guitarra, bajo, saxo | hf_midi_transcription (Riley, Edwards y Dixon); el de guitarra, afinado aquí con GuitarSet pasado por el separador (`modelos/oido_guitarra.pt`, `docs/wavidi_guitarra_separada.md`) | MIT según el paquete |
 | Voz | GAME 1.0 large, con CREPE para el pitch bend | MIT |
 | Batería | ADTOF (PyTorch) junto con una red propia (`motor/atm/oido.py`, pesos en `modelos/oido_bateria.pt`) que nombra las piezas y añade la percusión | CC BY-NC-SA 4.0 la de ADTOF; la propia, uso personal |
 | Resto de instrumentos | YourMT3+ (YPTF.MoE+Multi) y Basic Pitch, fusionados | Apache 2.0 |

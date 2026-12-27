@@ -84,7 +84,6 @@ HF=https://huggingface.co
 bajar "$HF/enerjazzer/BS-ROFO-SW-Fixed/resolve/a443a2985534b3bc815ef54a5d446c6a0390f974/BS-Rofo-SW-Fixed.ckpt" "$MODELOS/BS-Rofo-SW-Fixed.ckpt" 24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e
 bajar "$HF/enerjazzer/BS-ROFO-SW-Fixed/resolve/a443a2985534b3bc815ef54a5d446c6a0390f974/BS-Rofo-SW-Fixed.yaml" "$MODELOS/BS-Rofo-SW-Fixed.yaml" f9fada9f94e5ba2d2e4600196299459294bc5f532b314c209cc156ac63e4329b
 T="$HF/xavriley/midi-transcription-models/resolve/b7bec65a2b860aca72856b0feef58b5df407b777"
-bajar "$T/guitar-gaps.pth" "$MODELOS/guitar-gaps.pth" 65483e7c0e340a90415b15b520687587698c8c728f5fa470a205f13ee45c6513
 bajar "$T/filobass_20000_iterations.pth" "$MODELOS/filobass_20000_iterations.pth" cbc792a1b6b6002a73ee0a433c0fe5e097ee728034fe2ea70b24bd06b5026e84
 bajar "$T/filosax_25k.pth" "$MODELOS/filosax_25k.pth" 448cf2c8ea6d4b77f7435f5b9a496211ea60300c5c17fa9c754da764f75f3a6a
 bajar "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/final0.ckpt" "$MODELOS/beat_this-final0.ckpt" 8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331
@@ -118,7 +117,8 @@ di "5 de 5 · WAVIDI"
 rm -rf "${DESTINO:?}/motor/atm" "${DESTINO:?}/motor/bin"
 cp -R "$ORIGEN/motor/atm" "$ORIGEN/motor/bin" "$DESTINO/motor/"
 cp "$ORIGEN/motor/yourmt3.py" "$DESTINO/motor/"
-cp "$ORIGEN/modelos/oido_bateria.pt" "$MODELOS/"
+cp "$ORIGEN/modelos/oido_bateria.pt" "$ORIGEN/modelos/oido_guitarra.pt" "$MODELOS/"
+rm -f "$MODELOS/guitar-gaps.pth"      # el de la 1.0.0
 chmod +x "$DESTINO/motor/bin/NombrarBateria"
 "$PY" -W ignore -c 'import torch, torchaudio, librosa, transkun, torchcrepe, lightning, soundfile, imageio_ffmpeg; print("PyTorch", torch.__version__)'
 unset PYTHONDONTWRITEBYTECODE

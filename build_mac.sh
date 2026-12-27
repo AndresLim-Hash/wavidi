@@ -27,7 +27,7 @@ xcrun --find clang >/dev/null 2>&1 || fail "faltan las herramientas de Xcode. Ej
 command -v cmake >/dev/null 2>&1 || fail "falta CMake. Instálalo desde https://cmake.org/download o con: brew install cmake"
 [ -n "$VERSION" ] || fail "no encuentro la versión en CMakeLists.txt"
 [ "$(ls docs/manual/*.pdf | wc -l)" -eq 2 ] || fail "faltan los PDF de docs/manual"
-[ -f modelos/oido_bateria.pt ] || fail "falta modelos/oido_bateria.pt"
+for f in oido_bateria oido_guitarra; do [ -f modelos/$f.pt ] || fail "falta modelos/$f.pt"; done
 echo "macOS $(sw_vers -productVersion), $(uname -m), $(cmake --version | head -1), WAVIDI $VERSION"
 
 # --- Compilar -----------------------------------------------------------------------------------------------
@@ -117,7 +117,7 @@ mkdir -p "$A/Motor/motor/atm" "$A/Motor/motor/bin"
 cp motor/atm/*.py "$A/Motor/motor/atm/"
 cp motor/bin/NombrarBateria "$A/Motor/motor/bin/"
 codesign --force --sign - "$A/Motor/motor/bin/NombrarBateria"
-cp modelos/oido_bateria.pt "$A/Motor/modelos/"
+cp modelos/oido_bateria.pt modelos/oido_guitarra.pt "$A/Motor/modelos/"
 cat > "$A/Desinstalar WAVIDI.command" <<'EOF'
 #!/bin/bash
 # Quita WAVIDI de este Mac. Las conversiones, en Documentos/Blackpanda/WAVIDI, no se tocan.

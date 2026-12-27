@@ -2,6 +2,7 @@ build*/
 vendor/
 modelos/*
 !modelos/oido_bateria.pt
+!modelos/oido_guitarra.pt
 datos/
 external/
 herramientas/

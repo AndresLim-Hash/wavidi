@@ -9,7 +9,7 @@ if arg[0] == "separa":
     for n in N:
         if not (O / f"{n}.npy").exists(): np.save(O / f"{n}.npy", m.separar(lee(S / n / "mix.wav"))["guitar"].astype(np.float16)); P(n)
 if arg[0] == "nota":
-    v = arg[1]; m._AR["guitarra"] = (str(R / f"datos/guitarra_separada/pesos_{v}.pth") if v != "actual" else "guitar-gaps.pth", "Guitarra", 25)
+    v = arg[1]; m._AR["guitarra"] = (str(R / f"datos/guitarra_separada/pesos_{v}.pth") if v != "actual" else "guitar-gaps.pth", "Guitarra", 25); m._LISTON["guitarra"] = .3
     for n in N[int(arg[2]) if len(arg) > 2 else 0 :: int(arg[3]) if len(arg) > 3 else 1]:
         p = m.alta_resolucion(np.load(O / f"{n}.npy").astype(np.float32), SR, "guitarra"); (O / f"{n}_{v}.json").write_text(json.dumps([[q.inicio, q.fin, q.tono, q.vel] for q in p.notas])); P(n, v, len(p.notas))
 if arg[0] == "resumen":

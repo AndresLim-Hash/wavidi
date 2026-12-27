@@ -12,7 +12,7 @@ def cuenta(ref, est):
     a, b = (np.array([(o, max(f, o + .01)) for o, f, *_ in q], float) for q in (ref, est))
     return np.array([len(match_notes(a, hz([q[2] for q in ref]), b, hz([q[2] for q in est]), onset_tolerance=.05, pitch_tolerance=50, offset_ratio=None)), len(ref), len(est)], float)
 def f1(c): return 2 * c[0] / max(c[1] + c[2], 1)
-def pon(pesos): m._AR["guitarra"] = (str(Path(pesos).resolve()) if pesos != "actual" else "guitar-gaps.pth", "Guitarra", 25)
+def pon(pesos): m._AR["guitarra"] = (str(Path(pesos).resolve()) if pesos != "actual" else "guitar-gaps.pth", "Guitarra", 25); m._LISTON["guitarra"] = 0.3      # el de la 1.0.0; el afinado va a 0,6
 def nota(que, pesos, n=None, consenso=None):
     pon(pesos); s = {}
     for f in sorted((D / que).glob("*.npz"))[:n]:

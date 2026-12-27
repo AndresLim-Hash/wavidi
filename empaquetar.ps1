@@ -31,7 +31,8 @@ foreach ($d in 'atm', 'bin', 'libs_yourmt3') { Copy-Tree "$root\motor\$d" "$stag
 New-Item -ItemType Directory -Force $out, "$stage\motor\venv\Scripts", "$stage\Manual", "$stage\App" | Out-Null
 Copy-Item "$root\motor\venv\Scripts\python.exe", "$root\motor\venv\Scripts\pythonw.exe" "$stage\motor\venv\Scripts" -Force
 Copy-Item "$root\motor\convertir.py", "$root\motor\yourmt3.py" "$stage\motor" -Force
-Copy-Tree "$root\modelos" "$stage\modelos" ('/XF', 'GAME-1.0-large.zip', 'piano.pth', 'yourmt3-ps.safetensors', '/XD', 'muscriptor-large')
+Copy-Tree "$root\modelos" "$stage\modelos" ('/XF', 'GAME-1.0-large.zip', 'piano.pth', 'guitar-gaps.pth', 'yourmt3-ps.safetensors', '/XD', 'muscriptor-large', 'comparar')
+Remove-Item "$stage\modelos\guitar-gaps.pth" -ErrorAction SilentlyContinue   # robocopy no quita lo excluido que ya estaba de antes
 foreach ($v in 'ADTOF-pytorch', 'GAME', 'beat_this', 'bs-roformer-infer', 'hf_midi_transcription', 'piano_transcription_inference', 'YourMT3') {
     Copy-Tree "$root\vendor\$v" "$stage\vendor\$v" (@('/XF', '*.pyc') + $sinCache + @("$root\vendor\YourMT3\amt\logs"))
 }

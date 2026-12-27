@@ -78,18 +78,21 @@ def piano(audio: np.ndarray, sr: int, progreso: Progreso = _nada) -> Pista:
 
 
 # --- Guitarra, bajo y saxo: CRNN de alta resolución (Riley, Edwards y Dixon) ----------------------
-_AR = {"guitarra": ("guitar-gaps.pth", "Guitarra", 25), "bajo": ("filobass_20000_iterations.pth", "Bajo", 33),
+_AR = {"guitarra": ("oido_guitarra.pt", "Guitarra", 25), "bajo": ("filobass_20000_iterations.pth", "Bajo", 33),
        "saxo": ("filosax_25k.pth", "Saxo", 66)}
+# guitar-gaps afinado con guitarras pasadas por el separador, y el listón que le va: docs/wavidi_guitarra_separada.md
+_LISTON = {"guitarra": 0.6}
 
 
 def alta_resolucion(audio: np.ndarray, sr: int, cual: str, progreso: Progreso = _nada,
-                    onset: float = 0.3, offset: float = 0.3, frame: float = 0.1,
+                    onset: float | None = None, offset: float = 0.3, frame: float = 0.1,
                     consenso: bool | None = None) -> Pista:
     """Con `consenso` escucha también el audio un semitono más grave y más agudo, y se queda con lo que coincide."""
     from piano_transcription_inference import config
     from piano_transcription_inference.inference import PianoTranscription
     from piano_transcription_inference.models import Regress_onset_offset_frame_velocity_CRNN
     archivo, nombre, programa = _AR[cual]
+    onset = _LISTON.get(cual, 0.3) if onset is None else onset
     dev = dispositivo()
     # Se construye a mano para cargar los pesos con weights_only (el paquete usa pickle sin restringir).
     t = object.__new__(PianoTranscription)

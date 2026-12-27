@@ -1,6 +1,6 @@
 # Guitarra: enseñar al modelo con audio separado
 
-27-12-2026. **Prueba pequeña superada.** El modelo afinado mejora en los tres exámenes. El plugin aún no lo usa.
+27-12-2026. **Prueba pequeña superada.** El modelo afinado mejora en los tres exámenes. Lo usa WAVIDI desde la 1.1.0.
 
 ## Resultado
 
@@ -34,6 +34,6 @@ F1 de notas (ataque a ±50 ms y tono exacto), con el motor completo.
 
 ## Repetirlo
 
-En `pruebas/guitarra_separada`: `fabrica.py aprender|elegir|examen`, `entrena.py b 2000 1e-4`, `canciones.py separa`, `umbral.py` y `canciones.py resumen`. Los pesos están en `datos/guitarra_separada/pesos_b.pth` (fuera de git).
+En `pruebas/guitarra_separada`: `fabrica.py aprender|elegir|examen`, `entrena.py b 2000 1e-4`, `canciones.py separa`, `umbral.py` y `canciones.py resumen`. Los pesos están en `datos/guitarra_separada/pesos_b.pth` (fuera de git); `empaqueta.py b` los deja en `modelos/oido_guitarra.pt`.
 
 Aviso: la GRU rápida de la gráfica no admite bfloat16; en ese formato el entrenamiento va unas quince veces más lento.
