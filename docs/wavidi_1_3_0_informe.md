@@ -20,3 +20,20 @@ Código: `src/Tonalidad.*` (nuevo), `Live`, `Processor`, `Editor`, `ui/BarraEdic
 - Órdenes a Live simuladas: 37. Edición: 209 y la ventana. Recorridos: 187. Proyectos de versiones anteriores: 42.
 - Steinberg 47/47; pluginval 10 correcto; sin errores de memoria (AddressSanitizer: escala, Live y controles de la voz).
 - Con otro proyecto ocupando el procesador al 100 % fallaron dos medidas: el tiempo de arrastre de notas (repetido alternando con la versión anterior, igual: 12-15 ms) y el cierre de una conversión, que agotó sus 15 s (repetido, bien).
+
+## Instalada y probada en Live 12.4.5 (28-12-2026)
+VST3, CLAP, programa suelto y guías instalados: idénticos a los del paquete. Con una copia de un proyecto de la 1.2.1:
+- El proyecto abre con su conversión. Con la batería no se propone tonalidad.
+- «A Live»: la escala del proyecto pasó de Re dórica a La menor y WAVIDI lo confirmó.
+- «Escala»: al poner Si menor en Live salieron 31 notas en rojo; «Llevar a la escala» las movió y un solo deshacer las devolvió.
+- Sonando la escena «Estrofa», el archivo arrastrado se llama `Prueba escenas - Estrofa - 90_-_Em_-_Tremolo_Chords_01 - fiel.mid` y el clip enviado `90_-_Em_-_Tremolo_Chords_01 - Estrofa`, los dos con sus 193 notas en el proyecto guardado.
+- El programa suelto abre y recupera una conversión de Recientes. Una captura hecha al arrancar dijo que la ventana no respondía; no se repitió: 9 ms de espera máxima en dos arranques.
+
+**Fallo visto en la tonalidad:** ese audio dice en su nombre «Em» (Mi menor) y WAVIDI propuso La menor, sin interrogaciones. Es solo una propuesta: no se cambia nada en Live sin pulsar.
+
+Sin probar en Live: la sección tomada de un localizador y el aviso de error si Live rechaza la escala (solo simulados).
+
+## Instaladores
+- Windows: `Documentos\Blackpanda\WAVIDI\instalador`, en C: (`Instalar WAVIDI 1.3.0.exe` y su `-1.bin`, juntos). No está en `dist` porque Windows marca el disco H: como pendiente de reparar; los «INCOMPLETO…» de `dist` no sirven.
+- Mac: sin hacer. GitHub no arranca el trabajo por pagos fallidos o límite de gasto.
+- Para volver a la 1.2.1: su instalador, en `dist`.
