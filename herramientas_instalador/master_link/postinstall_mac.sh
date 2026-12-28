@@ -10,7 +10,11 @@ H="$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
 LIB=""
 CFG="$(ls -t "$H"/Library/Preferences/Ableton/Live*/Library.cfg 2>/dev/null | head -1)"
 if [ -n "$CFG" ]; then
-    LIB="$(awk '/<UserLibrary>/ { f = 1 } f && /ProjectPath Value="/ { sub(/.*ProjectPath Value="/, ""); sub(/".*/, ""); print; exit }' "$CFG")"
+    # La biblioteca es la carpeta ProjectName dentro de ProjectPath
+    valor() { awk -v k="$1 Value=\"" '/<UserLibrary>/ { f = 1 } f && (i = index($0, k)) { s = substr($0, i + length(k)); sub(/".*/, "", s); gsub(/&apos;/, "\047", s); gsub(/&amp;/, "\\&", s); print s; exit }' "$CFG"; }
+    LIB="$(valor ProjectPath)"
+    NAME="$(valor ProjectName)"
+    if [ -n "$LIB" ] && [ -n "$NAME" ] && [ -d "$LIB/$NAME" ]; then LIB="$LIB/$NAME"; fi
 fi
 if [ -z "$LIB" ] || [ ! -d "$LIB" ]; then LIB="$H/Music/Ableton/User Library"; fi
 D="$LIB/Presets/MIDI Effects/Max MIDI Effect"

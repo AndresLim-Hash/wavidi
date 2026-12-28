@@ -17,11 +17,25 @@ Source: "{#MasterLink}\LEEME.txt"; DestDir: "{app}\MASTER LINK"; Components: mas
 Source: "{#MasterLink}\MASTER LINK.amxd"; DestDir: "{code:CarpetaMasterLink}"; Components: masterlink; Flags: comparetimestamp uninsneveruninstall
 
 [Code]
+{ El valor de una clave de Library.cfg, sin los codigos de XML. }
+function ValorDe(Text, Clave: String): String;
+var P: Integer;
+begin
+  Result := '';
+  P := Pos('<' + Clave + ' Value="', Text);
+  if P = 0 then Exit;
+  Result := Copy(Text, P + Length(Clave) + 9, Length(Text));
+  P := Pos('"', Result);
+  Result := Copy(Result, 1, P - 1);
+  StringChangeEx(Result, '&apos;', '''', True);
+  StringChangeEx(Result, '&amp;', '&', True);
+end;
+
 { La User Library de las preferencias del Live usado más recientemente (Library.cfg) o, si no hay, la de siempre en Documentos. }
 function BibliotecaDeLive(): String;
 var
   Rec: TFindRec;
-  Base, Cfg, Found, Path: String;
+  Base, Cfg, Found, Path, Name: String;
   Text: AnsiString;
   NewestHigh, NewestLow: Cardinal;
   P: Integer;
@@ -54,19 +68,15 @@ begin
     if P > 0 then
     begin
       Text := Copy(Text, P, Length(Text));
-      P := Pos('ProjectPath Value="', Text);
-      if P > 0 then
-      begin
-        Text := Copy(Text, P + Length('ProjectPath Value="'), Length(Text));
-        P := Pos('"', Text);
-        if P > 1 then
-        begin
-          Path := Copy(Text, 1, P - 1);
-          StringChangeEx(Path, '/', '\', True);
-          if DirExists(Path) then
-            Result := RemoveBackslashUnlessRoot(Path);
-        end;
-      end;
+      { La biblioteca es la carpeta ProjectName dentro de ProjectPath }
+      Path := ValorDe(Utf8Decode(Text), 'ProjectPath');
+      Name := ValorDe(Utf8Decode(Text), 'ProjectName');
+      StringChangeEx(Path, '/', '\', True);
+      Path := RemoveBackslashUnlessRoot(Path);
+      if (Path <> '') and (Name <> '') and DirExists(AddBackslash(Path) + Name) then
+        Result := AddBackslash(Path) + Name
+      else if (Path <> '') and DirExists(Path) then
+        Result := Path;
     end;
   end;
 end;
