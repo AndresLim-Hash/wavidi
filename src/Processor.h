@@ -2,6 +2,7 @@
 #include "Edicion.h"
 #include "Escucha.h"
 #include "Live.h"
+#include "Tonalidad.h"
 #include "Picos.h"
 #include "Sesiones.h"
 
@@ -122,6 +123,15 @@ public:
     void conectarLive();
     Live::Estado estadoLive() const;
     masterlink::Clip clipLive() const;           // el seleccionado en Live
+    bool hayLive() const { return live != nullptr && live->alive(); }
+    Escala escalaLive() const;                   // la del proyecto; ninguna si está apagada o no hay señal
+    /** Los semitonos que Live suma al clip del que salen las notas: en el proyecto suenan ahí, y así se comparan con su escala. */
+    int transporte() const { return origenLive ? origenLive->semitonos : 0; }
+    const Tonalidad& tonalidad() const;          // la de las notas de ahora, tal como suenan en Live
+    void tonalidadALive();                       // la pone en el proyecto. Se sigue en «mensajero»
+    /** Para los nombres de lo que se lleva; vacíos si no se saben. La sección es la escena que suena o, si no suena ninguna, el último localizador. */
+    juce::String cancionLive() const;
+    juce::String seccionLive() const;
     /** Las notas de ahora, a Live. pista = -1: todas. Se sigue en «mensajero». */
     void enviarALive (bool cuantizado, int pista = -1);
     /** El clip de Live del que salen las notas, si salieron de uno. */
@@ -180,6 +190,7 @@ public:
     int leerOndas();                             // sigue con la siguiente; devuelve cuántas hay ya
     std::atomic<float> mezcla { 0.5f };          // 0 = original, 1 = MIDI
     std::atomic<double> bpmProyecto { 0.0 };     // 0 = el host no lo informa
+    std::atomic<double> pulsoProyecto { -1.0 };  // dónde está el cursor, en negras; negativo = no se sabe
     juce::String modo { "auto" };
     double tempoManual = 0.0;                    // 0 = automático
     int bend = 2;                                // rango del pitch bend en semitonos
@@ -234,6 +245,9 @@ private:
     double bpmFiel() const { return origenLive && origenLive->bpm > 0 ? origenLive->bpm : bpmProyecto.load(); }   // para que el fiel caiga donde suena el audio
     std::shared_ptr<masterlink::Receiver> live;
     std::optional<Live::Origen> origenLive, origenLanzado;
+    mutable Tonalidad suya;                      // la calculada, y de qué notas y transporte
+    mutable std::shared_ptr<const Resultado> suyaDe;
+    mutable int suyaCon = 0;
     mutable Rejilla aMano;                       // la de un tempo escrito, y de qué resultado y tempo salió
     mutable std::shared_ptr<const Resultado> aManoDe;
     mutable double aManoBpm = 0.0;

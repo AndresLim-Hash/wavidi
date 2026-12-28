@@ -31,6 +31,8 @@ void Rollo::elegir (Eleccion e)
     if (alElegir) alElegir();
 }
 
+void Rollo::marcar (Eleccion e) { if (e == marcadas) return; marcadas = std::move (e); repaint(); }
+
 void Rollo::ensayar (Cambios cs)
 {
     if (cs.empty() && borrador.empty()) return;

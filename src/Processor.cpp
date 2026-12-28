@@ -308,7 +308,8 @@ Procesador::Procesador()
                                        .withOutput ("Output", juce::AudioChannelSet::stereo())),
       mensajero ({ [this] (const juce::String& n) { return live != nullptr ? live->createTrack (n.toStdString()) : 0; },
                    [this] (const juce::String& n, const Live::Envio& e) { return live != nullptr ? live->createClip (n.toStdString(), e.pulsos, e.notas) : 0; },
-                   [this] { return live != nullptr ? live->info().answer : masterlink::Answer(); } })
+                   [this] { return live != nullptr ? live->info().answer : masterlink::Answer(); },
+                   [this] (int tonica, int mascara) { return live != nullptr ? live->setKey (tonica, mascara) : 0; } })
 {
     escucha.igualar (true);
     conversion.alTerminar = [this] (juce::File f)
@@ -359,11 +360,14 @@ void Procesador::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer
     for (int c = getTotalNumInputChannels(); c < getTotalNumOutputChannels(); ++c)
         audio.clear (c, 0, audio.getNumSamples());
 
-    double bpm = 0.0;
+    double bpm = 0.0, pulso = -1.0;
     if (auto* p = getPlayHead())
         if (const auto pos = p->getPosition())
+        {
             bpm = pos->getBpm().orFallback (0.0);
-    bpmProyecto = bpm;
+            pulso = pos->getPpqPosition().orFallback (-1.0);
+        }
+    bpmProyecto = bpm; pulsoProyecto = pulso;
 
     // El audio de la pista pasa intacto; la escucha se suma encima solo mientras suena.
     const float m = mezcla.load();             // las dos partes suman 1: juntas nunca pasan de 0 dB
@@ -417,7 +421,41 @@ Live::Estado Procesador::estadoLive() const { return Live::estado (live != nullp
 
 void Procesador::enviarALive (bool cuantizado, int pista)
 {
-    mensajero.enviar (audioResultado.getFileNameWithoutExtension(), Live::envios (midi (cuantizado, pista), origenLive ? origenLive->semitonos : 0));
+    mensajero.enviar (audioResultado.getFileNameWithoutExtension(), Live::envios (midi (cuantizado, pista), transporte()), seccionLive());
+}
+
+Escala Procesador::escalaLive() const
+{
+    if (! hayLive()) return {};
+    const auto k = live->key();
+    if (! k.received || ! k.scaleMode || ! juce::isPositiveAndBelow (k.root, 12)) return {};
+    return { k.root, k.mask & 0xfff, juce::String::fromUTF8 (live->info().scaleName.c_str()) };
+}
+
+const Tonalidad& Procesador::tonalidad() const
+{
+    const auto r = notas.actual();
+    if (r != suyaDe || suyaCon != transporte())
+    {
+        suyaDe = r; suyaCon = transporte();
+        suya = r != nullptr ? Tonalidad::calcular (*r, suyaCon) : Tonalidad();
+    }
+    return suya;
+}
+
+void Procesador::tonalidadALive() { if (const auto& t = tonalidad().escala; t.hay()) mensajero.tonalidad (t.tonica, t.mascara, t.nombre()); }
+
+juce::String Procesador::cancionLive() const { return hayLive() ? juce::String::fromUTF8 (live->info().songName.c_str()).trim() : juce::String(); }
+
+juce::String Procesador::seccionLive() const
+{
+    if (! hayLive()) return {};
+    const auto i = live->info();
+    if (i.scene >= 0) return juce::String::fromUTF8 (i.sceneName.c_str()).trim();
+    const double aqui = pulsoProyecto.load();
+    const masterlink::Section* s = nullptr;
+    for (const auto& l : i.locators) if (l.beat <= aqui + 1.0e-3 && (s == nullptr || l.beat >= s->beat)) s = &l;
+    return s != nullptr ? juce::String::fromUTF8 (s->name.c_str()).trim() : juce::String();
 }
 
 bool Procesador::cargarResultado (const juce::File& f)
@@ -675,8 +713,12 @@ juce::File Procesador::archivoMidi (bool cuantizado, int pista)
     juce::MemoryOutputStream datos;
     if (! f.writeTo (datos, 1)) return {};
     // El DAW usa el nombre del archivo para el clip. Nunca se cambia uno que ya se haya llevado: podría seguir leyéndolo.
-    const auto nombre = juce::File::createLegalFileName (audioResultado.getFileNameWithoutExtension()).substring (0, 60).trim();
-    const auto base = (nombre.isEmpty() ? juce::String ("WAVIDI") : nombre)
+    // «Canción - Sección - audio - pista - fiel»: el mismo orden que usa BeatShuffler. Lo que no se sabe no se pone.
+    auto limpio = [] (const juce::String& t, int largo) { return juce::File::createLegalFileName (t).substring (0, largo).trim(); };
+    const auto cancion = limpio (cancionLive(), 30), seccion = limpio (seccionLive(), 24);
+    const auto nombre = limpio (audioResultado.getFileNameWithoutExtension(), cancion.isEmpty() ? 60 : 40);
+    const auto base = (cancion.isEmpty() || cancion.equalsIgnoreCase (nombre) ? juce::String() : cancion + " - ") + (seccion.isEmpty() ? juce::String() : seccion + " - ")
+                      + (nombre.isEmpty() ? juce::String ("WAVIDI") : nombre)
                       + (pista >= 0 ? " - " + juce::File::createLegalFileName (actual->pistas[(size_t) pista].nombre) : juce::String())
                       + (cuantizado ? " - cuantizado" : " - fiel");
     for (const auto& dir : { jsonActual.getSiblingFile ("llevados"), juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("WAVIDI") })

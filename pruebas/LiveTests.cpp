@@ -24,11 +24,13 @@ struct Falso
     juce::DatagramSocket socket;
     juce::StringArray pedido;
     int clips = 0, fallaEn = -1, notas = 0, ultimo = 0;
-    bool callado = false;
-    explicit Falso (masterlink::Receiver& x) : r (x) { socket.bindToPort (0, "127.0.0.1"); Osc ("/ml/key").i (1).i (0).i (2741).s ("mayor").dar (r); Osc ("/ml/hello").i (socket.getBoundPort()).dar (r); }
+    bool callado = false, rechaza = false;
+    int modo = 1, tonica = 0, mascara = 2741;
+    void tono() { Osc ("/ml/key").i (modo).i (tonica).i (mascara).s (mascara == 2741 ? "mayor" : mascara == 1453 ? "menor" : "rara").dar (r); }
+    explicit Falso (masterlink::Receiver& x) : r (x) { socket.bindToPort (0, "127.0.0.1"); tono(); Osc ("/ml/hello").i (socket.getBoundPort()).dar (r); }
     void atender()
     {
-        Osc ("/ml/key").i (1).i (0).i (2741).s ("mayor").dar (r);
+        tono();
         char b[4096];
         while (socket.waitUntilReady (true, 0) == 1)
         {
@@ -40,6 +42,13 @@ struct Falso
             p += (tipos.size() / 4 + 1) * 4;
             auto entero = [&] (size_t k) { return (int) juce::ByteOrder::bigEndianInt (b + p + 4 * k); };
             const int orden = entero (2);
+            if (dir == "/ml/do/key")
+            {
+                pedido.add ("key " + juce::String (entero (3)) + " " + juce::String (entero (4)));
+                if (! rechaza && ! callado) { modo = 1; tonica = entero (3); mascara = entero (4); }
+                if (! callado) Osc ("/ml/done").i (orden).i (rechaza ? 0 : 1).s (rechaza ? "Live no tiene esa escala" : "").dar (r);
+                continue;
+            }
             const std::string nombre (b + p + 12);
             if (dir == "/ml/do/clip")
             {
@@ -239,6 +248,149 @@ int pruebaLive (const juce::File& salida, const juce::File& json)
         ver (e, "sin_senal.png");
         ok (! e.superficie().getChildren().isEmpty() && ! b (e, "Enviar fiel").isEnabled(), "y lo enviado antes no los deja a la vista");
     }
+    std::cout << (fallos ? "FALLOS: " : "TODO CORRECTO ") << fallos << std::endl;
+    return fallos ? 1 : 0;
+}
+
+/** La escala, la tonalidad y los nombres.   AtmTests escala carpeta resultado.json   (una canción con batería) */
+int pruebaEscala (const juce::File& salida, const juce::File& json)
+{
+    salida.createDirectory();
+    // Las cuentas.
+    const Escala sol { 7, Escala::mayor }, nada;
+    { juce::String dentro; for (int i = 0; i < 12; ++i) if (sol.contiene (i)) dentro << i << " "; ok (dentro == "0 2 4 6 7 9 11 ", "Sol mayor lleva fa sostenido: " + dentro); }
+    ok (nada.contiene (61) && ! nada.hay() && nada.nombre().isEmpty(), "sin escala no hay nada fuera");
+    ok (sol.nombre() == "Sol mayor" && Escala { 10, Escala::mayor }.nombre() == "Sib mayor" && Escala { 8, Escala::menor }.nombre() == "Sol# menor" && Escala { 2, 1709, "x" }.nombre() == "Re x", "los nombres");
+    auto pieza = [] (std::vector<int> tonos, bool bateria = false)
+    {
+        Resultado r; r.pistas.emplace_back(); auto& p = r.pistas[0]; p.nombre = "Piano"; p.bateria = bateria;
+        for (int t : tonos) { NotaVista n { 0.5 * (double) p.notas.size(), 0.5 * (double) p.notas.size() + 0.4, t, 90 }; n.id = (int) p.notas.size(); p.notas.push_back (n); }
+        return r;
+    };
+    bool todas = true;
+    for (int k = 0; k < 12; ++k)
+    {
+        const auto M = Tonalidad::calcular (pieza ({ 60 + k, 64 + k, 67 + k, 65 + k, 69 + k, 72 + k, 67 + k, 71 + k, 74 + k, 60 + k, 64 + k, 67 + k, 60 + k })), m = Tonalidad::calcular (pieza ({ 60 + k, 63 + k, 67 + k, 65 + k, 68 + k, 72 + k, 67 + k, 71 + k, 74 + k, 60 + k, 63 + k, 67 + k, 60 + k }));
+        todas = todas && M.escala == Escala { k, Escala::mayor } && M.clara && m.escala == Escala { k, Escala::menor };
+    }
+    ok (todas, "una cadencia en cada una de las 24 tonalidades");
+    ok (Tonalidad::calcular (pieza ({ 60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67, 60 }), 2).escala == Escala { 2, Escala::mayor }, "cuenta el transporte del clip");
+    ok (! Tonalidad::calcular (pieza ({ 60, 64, 67 })).escala.hay() && ! Tonalidad::calcular (pieza ({ 60, 60, 60, 60, 60, 60, 60, 60, 60, 60 })).escala.hay() && ! Tonalidad::calcular ({}).escala.hay()
+        && ! Tonalidad::calcular (pieza ({ 60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67, 60 }, true)).escala.hay(), "con muy pocas notas, una sola, ninguna o batería: no dice nada");
+    { std::vector<int> c; for (int i = 0; i < 36; ++i) c.push_back (48 + i); ok (! Tonalidad::calcular (pieza (c)).clara, "una escala cromática no está clara"); }
+
+    {
+        auto r = pieza ({ 60, 61, 63, 66, 127, 0 });
+        std::vector<AfinacionPista> a (1); a[0].centro = { 0, 0.3f, -0.2f, 0, 0, 0 };
+        r.pistas[0].notas[1].curva = { { 0.5, 0.2 }, { 0.9, 0.4 } }; r.pistas[0].notas[1].exacto = 61.3f;
+        const Escala doM { 0, Escala::mayor };
+        Eleccion e; for (int i = 0; i < 6; ++i) e.insert ({ 0, i });
+        const auto fuera = Editar::fueraDeEscala (r, -1, doM);
+        ok (fuera == Eleccion { { 0, 1 }, { 0, 2 }, { 0, 3 } }, "fuera de Do mayor: do#, re# y fa#");
+        const auto c = Editar::aEscala (r, e, a, doM);
+        ok (c.size() == 3 && c[0].despues->tono == 62 && c[1].despues->tono == 62 && c[2].despues->tono == 65, "a la más cercana, hacia donde se desvía, y si no, abajo; las de dentro no se tocan");
+        ok (c[0].despues->curva == r.pistas[0].notas[1].curva && std::abs (c[0].despues->exacto - 62.3f) < 1.0e-4f && c[0].despues->inicio == 0.5 && c[0].despues->vel == 90, "la curva y lo demás van con ella");
+        const auto t = Editar::aEscala (r, { { 0, 4 }, { 0, 5 } }, a, { 1, 1 });
+        ok (t.size() == 2 && t[0].despues->tono == 121 && t[1].despues->tono == 1, "en los extremos del teclado no se sale");
+        ok (Editar::aEscala (r, e, a, {}).empty() && Editar::fueraDeEscala (r, -1, { 0, 4095 }).empty() && Editar::fueraDeEscala (pieza ({ 61, 63 }, true), -1, doM).empty(), "ni sin escala, ni en la cromática, ni en la batería");
+        ok (Editar::fueraDeEscala (r, 0, doM, 1) != fuera, "y con el clip transportado se compara lo que suena");
+    }
+
+    // En la ventana, con un MASTER LINK simulado.
+    const auto copia = salida.getChildFile ("sesiones/prueba");
+    copia.deleteRecursively(); json.getParentDirectory().copyDirectoryTo (copia);
+    for (const char* f : { "live.json", "correcciones.json", "correcciones.xml" }) copia.getChildFile (f).deleteFile();
+    copia.getChildFile ("llevados").deleteRecursively();
+    juce::ValueTree v ("AudioToMidi");
+    v.setProperty ("resultado", copia.getChildFile ("resultado.json").getFullPathName(), nullptr); v.setProperty ("audio", salida.getChildFile ("Mi audio.wav").getFullPathName(), nullptr);
+    juce::MemoryOutputStream mm; v.writeToStream (mm);
+    Procesador p; p.setStateInformation (mm.getData(), (int) mm.getDataSize());
+    if (p.resultado() == nullptr) { ok (false, "hace falta una conversión"); return 1; }
+    int bateria = -1, melodica = -1;
+    for (int i = 0; i < (int) p.resultado()->pistas.size(); ++i) { const auto& q = p.resultado()->pistas[(size_t) i]; if (q.bateria) bateria = i; else if (melodica < 0 && ! Editar::fueraDeEscala (*p.resultado(), i, { 0, Escala::mayor }).empty()) melodica = i; }
+    ok (melodica >= 0, "hay una pista con notas fuera de Do mayor");
+    if (melodica < 0) return 1;
+    const auto solo = p.archivoMidi (false, melodica).getFileName();
+    ok (solo == "Mi audio - " + p.resultado()->pistas[(size_t) melodica].nombre + " - fiel.mid", "sin MASTER LINK, el nombre de siempre: " + solo);
+    std::unique_ptr<juce::AudioProcessorEditor> w (p.createEditor()); w->setSize (1200, 780); w->addToDesktop (0); w->setTopLeftPosition (-3000, 0); w->setVisible (true);
+    auto& e = dynamic_cast<Editor&> (*w);
+    auto& barra = e.vistas().barra; auto& rollo = e.vistas().rollo;
+    auto boton = [&] () -> juce::TextButton& { static juce::TextButton no; for (auto* c : e.superficie().getChildren()) if (auto* x = dynamic_cast<juce::TextButton*> (c); x != nullptr && x->getTitle() == "Poner la tonalidad en Live") return *x; return no; };
+    e.verNotas (true, melodica); e.editar (true); esperar ([] { return false; }, 200);
+    ok (! barra.escala.isEnabled() && barra.escala.getTooltip().contains ("MASTER LINK") && ! boton().isVisible(), "sin MASTER LINK: Escala apagado, explica por qué, y no hay botón A Live");
+    barra.verEscala (true); ok (! barra.enEscala(), "ni se puede abrir");
+    captura (e, salida.getChildFile ("1_sin_live.png"));
+
+    const auto rec = masterlink::Receiver::shared();
+    Falso live (*rec);
+    live.modo = 0; live.hasta ([&] { return boton().isVisible(); }, 1500); live.hasta ([] { return false; }, 300);
+    ok (! barra.escala.isEnabled() && barra.escala.getTooltip().contains ("apagada"), "con el modo Escala apagado, tampoco, y lo dice");
+    live.modo = 1; live.hasta ([&] { return barra.escala.isEnabled(); }, 1500);
+    ok (barra.escala.isEnabled() && barra.escala.getTooltip().contains ("Do mayor"), "al encenderlo en Live, se enciende");
+    const auto antes = p.resultado();
+    barra.escala.onClick(); live.hasta ([] { return false; }, 200);
+    const auto fuera = Editar::fueraDeEscala (*p.resultado(), melodica, { 0, Escala::mayor });
+    ok (barra.enEscala() && rollo.elegidas() == fuera && p.resultado() == antes && p.porDeshacer().isEmpty(), "abrirlo elige las " + juce::String ((int) fuera.size()) + " de fuera y no cambia nada: " + barra.estado());
+    captura (e, salida.getChildFile ("2_escala.png"));
+    { auto x = fuera; x.erase (x.begin()); rollo.elegir (x); live.hasta ([] { return false; }, 300); ok (rollo.elegidas() == x, "quitar una de la elección se respeta: " + barra.estado()); }
+    const auto dejada = *Editar::buscar (*p.resultado(), *fuera.begin());
+    barra.llevar.onClick(); live.hasta ([] { return false; }, 200);
+    const auto quedan = Editar::fueraDeEscala (*p.resultado(), melodica, { 0, Escala::mayor });
+    ok (quedan == Eleccion { *fuera.begin() } && Editar::buscar (*p.resultado(), *fuera.begin())->tono == dejada.tono, "van todas menos la que se ha quitado: " + barra.estado());
+    ok (p.detectado() == antes, "lo detectado no se toca");
+    captura (e, salida.getChildFile ("3_llevadas.png"));
+    e.deshacer (false); live.hasta ([] { return false; }, 200);
+    ok (p.porDeshacer().isEmpty() && Editar::fueraDeEscala (*p.resultado(), melodica, { 0, Escala::mayor }) == fuera, "un solo Ctrl+Z las devuelve todas");
+    e.deshacer (true); live.hasta ([] { return false; }, 200);
+    {
+        juce::MemoryBlock m; p.getStateInformation (m); Procesador q; q.setStateInformation (m.getData(), (int) m.getSize());
+        ok (q.resultado() != nullptr && Editar::fueraDeEscala (*q.resultado(), melodica, { 0, Escala::mayor }) == quedan, "y se guarda con el proyecto");
+    }
+    live.tonica = 6; live.hasta ([&] { return barra.estado().contains ("fuera"); }, 800); live.hasta ([] { return false; }, 300);
+    ok (barra.enEscala() && rollo.elegidas() == Editar::fueraDeEscala (*p.resultado(), melodica, { 6, Escala::mayor }), "si cambia la escala en Live, se eligen las de la nueva");
+    live.modo = 0; live.hasta ([&] { return ! barra.enEscala(); }, 1500);
+    ok (! barra.enEscala() && ! barra.escala.isEnabled(), "si se apaga en Live, se cierra solo");
+    live.modo = 1; live.tonica = 0; live.hasta ([&] { return barra.escala.isEnabled(); }, 1500);
+    barra.verEscala (true); rollo.keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)); ok (! barra.enEscala(), "Esc lo cierra");
+    barra.buscarDudosas (true); barra.verEscala (true); ok (barra.enEscala() && ! barra.cortas.isVisible(), "de Dudosas a Escala"); barra.listo.onClick(); ok (! barra.buscando() && barra.notas.isVisible() && barra.escala.isVisible(), "Listo vuelve a las herramientas");
+    if (bateria >= 0) { e.verNotas (true, bateria); e.editar (true); live.hasta ([] { return false; }, 300); ok (! barra.escala.isEnabled() && barra.escala.getTooltip().contains (juce::String::fromUTF8 ("batería")), "en la batería no se puede"); }
+
+    // La tonalidad.
+    const auto suya = p.tonalidad().escala;
+    live.pedido.clear(); live.rechaza = true;
+    ok (suya.hay() && boton().isEnabled(), "la tonalidad: " + suya.nombre() + (p.tonalidad().clara ? "" : " (no clara)"));
+    boton().onClick(); live.hasta ([&] { return ! p.mensajero.ocupado(); }, 3000); live.hasta ([] { return false; }, 300);
+    ok (p.mensajero.error() == "Live no tiene esa escala" && live.tonica == 0, "si Live la rechaza, se dice"); captura (e, salida.getChildFile ("4_rechazada.png"));
+    live.rechaza = false; live.pedido.clear(); boton().onClick(); boton().onClick();
+    live.hasta ([&] { return ! p.mensajero.ocupado(); }, 3000); live.hasta ([] { return false; }, 400);
+    ok (live.pedido == juce::StringArray ("key " + juce::String (suya.tonica) + " " + juce::String (suya.mascara)) && p.mensajero.bien() && p.escalaLive() == suya, "la pone, una sola vez: " + live.pedido.joinIntoString (", ") + " / " + p.mensajero.texto());
+    ok (! boton().isEnabled() && boton().getTooltip().contains (juce::String::fromUTF8 ("ya está")), "y ya no hace falta"); captura (e, salida.getChildFile ("5_puesta.png"));
+    live.tonica = (suya.tonica + 1) % 12; live.callado = true; live.hasta ([&] { return boton().isEnabled(); }, 1500); boton().onClick();
+    p.enviarALive (false); ok (live.hasta ([&] { return ! p.mensajero.ocupado(); }, Live::Mensajero::espera + 2000) && p.mensajero.error().isNotEmpty(), "sin respuesta no se queda esperando: " + p.mensajero.error());
+    live.callado = false;
+
+    // Los nombres.
+    const auto pista = p.resultado()->pistas[(size_t) melodica].nombre;
+    auto nombre = [&] (int cual) { live.atender(); return p.archivoMidi (false, cual).getFileName(); };
+    auto cancion = [&] (const char* n) { Osc ("/ml/song").s (n).s ("").dar (*rec); };
+    auto escena = [&] (int i, const char* n) { Osc ("/ml/scene").i (i).s (n).dar (*rec); };
+    cancion (""); escena (-1, "");
+    ok (nombre (melodica) == "Mi audio - " + pista + " - fiel (2).mid", "un proyecto sin guardar: el nombre de siempre, y otro número porque las notas han cambiado");
+    cancion ("Mi canci\xc3\xb3n / 1"); escena (2, "Estribillo");
+    ok (nombre (melodica) == juce::String::fromUTF8 ("Mi canción  1 - Estribillo - Mi audio - ") + pista + " - fiel.mid", "canción y escena: " + nombre (melodica));
+    ok (nombre (-1) == juce::String::fromUTF8 ("Mi canción  1 - Estribillo - Mi audio - fiel.mid"), "todas las pistas: " + nombre (-1));
+    escena (3, ""); ok (nombre (-1) == juce::String::fromUTF8 ("Mi canción  1 - Mi audio - fiel.mid"), "una escena sin nombre no pone nada");
+    escena (-1, "");
+    Osc ("/ml/sections").i (5).i (0).i (2).i (0).f (32.0f).s ("Puente").f (8.0f).s ("Estrofa").dar (*rec);
+    p.pulsoProyecto = -1.0; ok (p.seccionLive().isEmpty(), "sin saber dónde está el cursor, ninguna");
+    p.pulsoProyecto = 4.0;  ok (p.seccionLive().isEmpty(), "antes del primer localizador, ninguna");
+    p.pulsoProyecto = 8.0;  ok (p.seccionLive() == "Estrofa", "en el localizador, el suyo: " + p.seccionLive());
+    p.pulsoProyecto = 31.9; ok (p.seccionLive() == "Estrofa", "hasta el siguiente");
+    p.pulsoProyecto = 90.0; ok (p.seccionLive() == "Puente", "y el último, hasta el final");
+    cancion ("Mi audio"); ok (nombre (-1) == "Puente - Mi audio - fiel.mid", "la canción no se repite si el audio se llama igual: " + nombre (-1));
+    { const auto l = std::string (90, 'a'); cancion (l.c_str()); escena (1, l.c_str()); const auto f = p.archivoMidi (true, melodica); ok (f.existsAsFile() && f.getFileName().length() < 120, "nombres larguísimos: se acortan (" + juce::String (f.getFullPathName().length()) + ")"); }
+    escena (1, "Estribillo"); live.pedido.clear(); p.enviarALive (false); live.hasta ([&] { return ! p.mensajero.ocupado(); }, 8000);
+    ok (p.mensajero.bien() && live.pedido[0].startsWith ("track ") && ! live.pedido[0].contains ("Estribillo") && live.pedido[1].contains (" - Estribillo "), "a Live: la pista con su nombre y el clip con la sección: " + live.pedido[0] + ", " + live.pedido[1]);
     std::cout << (fallos ? "FALLOS: " : "TODO CORRECTO ") << fallos << std::endl;
     return fallos ? 1 : 0;
 }

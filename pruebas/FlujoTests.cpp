@@ -656,6 +656,7 @@ int capturas (const juce::File& salida, const juce::File& hechas)
     e.verNotas (true, -1); t.poner (0.0, 10.0); foto ("notas");
     const int bateria = (int) p.resultado()->pistas.size() - 1; e.verNotas (true, bateria); t.poner (0.0, 6.4); foto ("bateria");
     e.verNotas (true, bateria - 1); e.editar (true); t.poner (0.0, 4.0); v.barra.buscarDudosas (true); v.barra.cortas.poner (120); v.barra.cortas.alMover (120); foto ("dudosas"); v.barra.buscarDudosas (false); e.editar (false);
+    e.verNotas (true, 0); e.editar (true); t.poner (0.0, 13.0); foto ("escala"); v.barra.verEscala (true); foto ("escala"); ok (v.barra.enEscala(), "la escala"); v.barra.verEscala (false); e.editar (false);
 
     abre (l[1], "Voz estribillo.wav"); esperar ([&] { return p.picos.completo(); }, 10000);
     e.verNotas (true, 0); t.poner (9.0, 5.0); foto ("voz");

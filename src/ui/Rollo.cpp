@@ -377,18 +377,20 @@ void Rollo::pintarDetectado (juce::Graphics& g, int i) const
     const auto color = linea.colores[(size_t) i];
     const double fin = linea.inicio + linea.visible;
     const float h = altoFila();
-    Pincel lisas, curvadas;
+    Pincel lisas, curvadas, rojas;
     juce::RectangleList<float> ataques, finales;
     auto dentro = [&] (const NotaVista& n) { return n.fin >= linea.inicio && n.inicio <= fin && ! enBorrador (i, n.id); };
     for (const auto& n : p.notas)
     {
         if (! dentro (n)) continue;
         const float a = x (n.inicio), w = juce::jmax (2.0f, x (n.fin) - a - 1.4f), y = yTono (n.tono) - h * 0.5f + 0.5f, alto = juce::jmax (2.0f, h - 1.0f);
-        (n.curva.empty() ? lisas : curvadas).nota (a, y, w, alto, n.vel);
-        if (w > 7.0f) { ataques.addWithoutMerging ({ a, y, 2.5f, alto }); if (! n.curva.empty()) finales.addWithoutMerging ({ a + w - 1.0f, y, 1.0f, alto }); }
+        const bool roja = ! marcadas.empty() && marcadas.contains ({ i, n.id });
+        (roja ? rojas : n.curva.empty() ? lisas : curvadas).nota (a, y, w, alto, roja ? 127 : n.vel);
+        if (w > 7.0f && ! roja) { ataques.addWithoutMerging ({ a, y, 2.5f, alto }); if (! n.curva.empty()) finales.addWithoutMerging ({ a + w - 1.0f, y, 1.0f, alto }); }
     }
     lisas.pintar (g, color);
     curvadas.pintar (g, color, 0.4f);
+    rojas.pintar (g, Theme::danger);
     g.setColour (color.interpolatedWith (juce::Colours::white, 0.35f)); g.fillRectList (ataques);
     g.setColour (color.withAlpha (0.8f)); g.fillRectList (finales);
 

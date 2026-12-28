@@ -180,7 +180,7 @@ Editor::Editor (Procesador& p)
     rollo.alElegir = [this] { escenario.barra.refrescar(); };
     rollo.alEditar = [this] (const Cambios& c) { proc.editar (c); refrescar(); };
     rollo.alDeshacer = [this] (bool rehacer) { deshacer (rehacer); };
-    rollo.alEscapar = [this] { if (! escenario.barra.buscando()) return false; escenario.barra.buscarDudosas (false); return true; };
+    rollo.alEscapar = [this] { if (! escenario.barra.buscando()) return false; escenario.barra.verEscala (false); return true; };
     rollo.alAvisar = [this] (const juce::String& t) { escenario.barra.avisar (t); };
     rollo.alMenu = [this] (juce::Point<int> p) { escenario.barra.menu (escenario.rollo, { p.x, p.y, 1, 1 }); };
     escenario.barra.alQuitarTodo = [this] { proc.restaurarTodo(); refrescar(); };
@@ -223,6 +223,8 @@ Editor::Editor (Procesador& p)
     auto punto = [&] (HelpDot& d, const Panel& q, R r) { pon (d, { r.getX() + juce::roundToInt (q.finTitulo()) + 6, r.getY() + 6, 18, 18 }); };
     punto (puntos[1], pTempo, zonaTempo); punto (puntos[2], pEscucha, zonaEscucha); punto (puntos[3], pLlevar, zonaLlevar);
     for (int i = 0; i < 4; ++i) { puntos[i].setTooltip (u8 ("Explica esta sección")); puntos[i].setTitle (u8 ("Ayuda de esta sección")); puntos[i].onClick = [this, i] { guiaDe (i > 0 ? secTempo + i - 1 : escenario.rollo.editando() ? secEditar : secVista); }; }
+    boton (aLive, "A Live", { zonaTempo.getRight() - 72, abajo + 5, 62, 20 }, "", [this] { proc.tonalidadALive(); refrescar(); });
+    aLive.setTitle ("Poner la tonalidad en Live");
     tempo.setTitle ("Tempo");
     tempo.setTooltip (u8 ("De dónde sale el tempo de la rejilla. Cambiarlo no toca las notas: solo dónde caen los compases y el MIDI cuantizado"));
     tempo.onChange = [this] { menuTempo (tempo.getSelectedId()); };
@@ -509,6 +511,13 @@ void Editor::pintarPaneles (juce::Graphics& g)
     g.setColour (Theme::dim);
     g.drawText ("Pitch bend", 24, abajo + 106, 100, 24, juce::Justification::centredLeft);
 
+    if (const auto& tono = proc.tonalidad(); hay && tono.escala.hay())
+    {
+        const int fin = aLive.isVisible() ? aLive.getX() - 7 : zonaTempo.getRight() - 12, desde = puntos[1].getRight() + 4;
+        g.setColour (tono.clara ? Theme::text : Theme::dim); g.setFont (letra (12.0f, true));
+        g.drawFittedText (tono.clara ? tono.escala.nombre() : u8 ("¿") + tono.escala.nombre() + "?", desde, abajo + 5, fin - desde, 20, juce::Justification::centredRight, 1, 0.75f);
+    }
+
     const int ex = zonaEscucha.getX();
     const auto pos = letra (18.0f, true);
     const auto t = minutos (hay ? proc.escucha.posicion() : 0.0);
@@ -610,7 +619,7 @@ void Editor::pedirConvertir (const juce::File& f, std::optional<Live::Origen> de
 //==============================================================================
 Editor::DeLive Editor::mirarLive() const
 {
-    DeLive d { proc.estadoLive(), {}, proc.mensajero.texto(), proc.mensajero.ocupado() };
+    DeLive d { proc.estadoLive(), {}, proc.mensajero.texto(), proc.mensajero.ocupado(), proc.escalaLive() };
     if (d.estado == Live::Estado::listo)
     {
         const auto c = proc.clipLive();
@@ -1047,6 +1056,15 @@ void Editor::refrescar()
     for (auto* k : std::initializer_list<juce::Component*> { &division, &ajuste }) k->setEnabled (hay && proc.puedeCuantizar() && proc.rejilla().completa());
 
     ponerTempos();
+    {
+        const auto& t = proc.tonalidad();
+        aLive.setVisible (hay && t.escala.hay() && conLive());
+        const bool ya = deLive.escala == t.escala;
+        aLive.setEnabled (aLive.isVisible() && ! ya && ! deLive.ocupado && deLive.estado != Live::Estado::sinSenal);
+        aLive.setToggleState (aLive.isEnabled(), juce::dontSendNotification);
+        aLive.setTooltip (ya ? u8 ("Live ya está en ") + t.escala.nombre() : u8 ("Pone ") + t.escala.nombre() + u8 (" como escala del proyecto de Live. La calcula WAVIDI de las notas convertidas")
+                             + (t.clara ? juce::String (".") : u8 (". No está clara: compruébala de oído.")) + (proc.transporte() != 0 ? u8 (" Cuenta el transporte del clip.") : juce::String()));
+    }
     for (int i = 0; i < 4; ++i) bends[i].setToggleState (proc.bend == rangos[i], juce::dontSendNotification);
 
     tocar.setEnabled (hay && proc.escucha.hay());
@@ -1238,16 +1256,20 @@ std::vector<Guide::Step> Editor::pasos (int s)
             v.push_back (paso ("LA AFINACIÓN", "Curva dibuja la afinación encima de una nota. Cents la afina entera. Expresión aumenta el vibrato o lo quita: al 0 % queda recta.", zonaBarra, "Los números se cambian arrastrando sobre ellos.",
                                "Solo donde una nota suena sola: el pitch bend mueve a la vez todas las que suenan en su pista."));
             v.push_back (paso ("LO QUE SOBRA", "Dudosas elige las notas muy cortas o muy flojas, que suelen ser errores. Ajusta los dos límites, revísalas y pulsa Borrar.", zonaBarra, "", "¿Unas notas son de otro instrumento? Elígelas y, en Más, pásalas a su pista."));
+            v.push_back (paso ("LA ESCALA DE LIVE", "Escala marca en rojo las notas que no están en la escala de tu proyecto de Live, y Llevar a la escala mueve las elegidas a la más cercana. Que estén fuera no quiere decir que estén mal: muchas son de paso.", zonaBarra, "Quita con Mayús y clic las que quieras dejar como están.",
+                               "Hace falta MASTER LINK en el proyecto y la escala de Live encendida."));
             return v;
         }
         case secTempo: return {
             paso ("TEMPO", "WAVIDI detecta el tempo del audio. Si se equivoca, escríbelo tú o usa el del proyecto. El cambio se ve al momento, sin volver a convertir.", zona (R (zonaTempo).withTrimmedBottom (44)), "",
                   "Solo afecta al MIDI cuantizado y a los compases: el fiel conserva los tiempos reales."),
+            paso ("LA TONALIDAD", "Junto al título, la que mejor encaja con las notas. Entre interrogaciones, si no está clara. A Live la pone como escala del proyecto.", zona (R (zonaTempo).withHeight (32)), "",
+                  "A Live sale con MASTER LINK en el proyecto. Los demás plugins que siguen la escala de Live cambian con ella."),
             paso ("PITCH BEND", "Es el rango con el que se guardan los vibratos y las notas que se deslizan. Tiene que ser el mismo que en tu instrumento.", zona (R (zonaTempo).withTrimmedTop (100)), "", "Déjalo en ±2 si no lo has cambiado en tu sinte. Si alguna nota se desliza más de lo que cabe, aquí te lo dice.") };
         case secEscucha: return { paso ("ESCUCHA", "Compara el original con el MIDI antes de llevártelo. Los tres botones saltan de uno a otro sin perder el sitio, y el deslizador los mezcla. Si has marcado una región, se repite sin parar.", zona (zonaEscucha), "Deja sonar una región y ve cambiando entre Original y MIDI.",
                                         "Igualar volumen hace que los dos suenen igual de fuerte, para no confundir más alto con mejor. El MIDI suena con un sonido sencillo: en tu DAW sonará con tus instrumentos.") };
         default: return { paso ("LLEVAR AL DAW", "Arrastra un MIDI a tu proyecto. El fiel guarda los tiempos y la fuerza reales, al tempo que tenga tu proyecto. El cuantizado ajusta las notas a la rejilla.", zona (zonaLlevar), "Un clic lo guarda donde elijas.",
-                                "Estos dos llevan todas las pistas. En Live, suéltalos en el hueco vacío a la altura de los clips: más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta. Para una sola, arrastra las fichas de su fila."),
+                                "Estos dos llevan todas las pistas. En Live, suéltalos en el hueco vacío a la altura de los clips: más abajo, junto al mezclador, no los admite, y en una pista de audio los descarta. Para una sola, arrastra las fichas de su fila. Con MASTER LINK, el archivo lleva también el nombre de la canción y de la sección."),
                           paso ("ENVIAR A LIVE", "Con MASTER LINK en tu proyecto de Live, aquí salen dos botones que crean los clips MIDI sin arrastrar: una pista nueva por instrumento o, si solo hay uno, en la pista MIDI seleccionada. Van a la vista Session.", [this] { return enviarFiel.isVisible() ? enviarFiel.getBounds().getUnion (enviarCuant.getBounds()) : R (zonaLlevar); }, "",
                                 "El pitch bend no viaja así. Si lo necesitas, arrastra el MIDI."),
                           paso ("LA REJILLA", "Elige a qué figura se ajustan las notas del cuantizado, y cuánto se acercan: al 100 % caen justo encima, y con menos conservan parte de su sitio.", [this] { return division.getBounds().getUnion (ajuste.getBounds()); }, "",

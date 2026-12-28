@@ -123,6 +123,7 @@ private:
         Live::Estado estado = Live::Estado::sinSenal;
         juce::String clip, envio;                     // qué clip hay seleccionado y cómo va lo último que se ha enviado
         bool ocupado = false;
+        Escala escala;                                // la del proyecto
         bool operator== (const DeLive&) const = default;
     };
     DeLive mirarLive() const;
@@ -161,7 +162,7 @@ private:
     juce::DrawableButton atras { "Deshacer", juce::DrawableButton::ImageOnButtonBackground }, adelante { "Rehacer", juce::DrawableButton::ImageOnButtonBackground };
     juce::TextButton volver;
     bool conRecientes = false;                        // la pantalla de inicio enseña la lista
-    juce::TextButton abrir, abrirGrande, clip, clipGrande, enviarFiel, enviarCuant, verDetalle, convertir, ayudaBoton { "?" }, pestanas[3], seguir, menos, mas, todo, bends[4], quitar;
+    juce::TextButton abrir, abrirGrande, clip, clipGrande, enviarFiel, enviarCuant, aLive, verDetalle, convertir, ayudaBoton { "?" }, pestanas[3], seguir, menos, mas, todo, bends[4], quitar;
     juce::ComboBox modo, pistaVista, verComo, tempo, division;
     Mando ajuste { "Ajuste", 0.0, 100.0, 0.5 };
     HelpDot puntos[4] { HelpDot (Theme::accent), HelpDot (Theme::accent2), HelpDot (Theme::good), HelpDot (Theme::accent) };

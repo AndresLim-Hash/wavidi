@@ -5,6 +5,8 @@
 
 void mandarTeclas (void* ventana, const std::string& texto);
 
+void fingirLive (const juce::File& audio);
+
 namespace
 {
 using M = juce::ModifierKeys;
@@ -353,6 +355,15 @@ int pruebaControles (const juce::File& salida, const juce::File& json)
     prueba (u ("Dudosas: más flojas de"), mando (barra.flojas, 70.0f));
     { const bool a = elegidasBien(); tecla ('z'); esperaMs (40); const bool b = elegidasBien(); tecla ('y'); esperaMs (40); ok (a && b && elegidasBien(), "y las elegidas son las que dicen los limites, tambien al deshacer"); }
     calla ("cerrar Dudosas", [&] { barra.buscarDudosas (false); });
+    if (! bateria)
+    {
+        fingirLive ({}); esperaMs (250);
+        calla ("abrir y cerrar Escala", [&] { barra.escala.onClick(); esperaMs (40); barra.listo.onClick(); });
+        const Escala doM { 0, Escala::mayor };
+        if (! Editar::fueraDeEscala (*p.resultado(), cual, doM).empty())
+            prueba ("llevar a la escala", [&] { fingirLive ({}); barra.verEscala (true); barra.llevar.onClick(); ok (Editar::fueraDeEscala (*p.resultado(), cual, doM).empty(), "no queda ninguna fuera"); barra.verEscala (false); });
+        esperaMs (4200);     // hasta que se note que ya no hay MASTER LINK: lo de despues se compara con la ventana de siempre
+    }
     prueba ("quitar todos los cambios", orden (9));
     captura (e(), salida.getChildFile ("1_editar.png"), 1.5f);
 

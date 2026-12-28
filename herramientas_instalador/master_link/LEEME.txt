@@ -12,7 +12,8 @@ VocalChief: sigue la escala y los acordes de Live.
 WAVIDI: convierte el clip de audio seleccionado y crea los clips MIDI en Live.
 Reanima: sigue la escala de Live, con SYNC DAW.
 apeSCape: baja el bajo con cada golpe de tu pista de bombo, sin enviarle MIDI.
-BeatShuffler: carga el loop de batería seleccionado y crea en Live el clip MIDI del patrón.
+BeatShuffler: carga el loop de batería seleccionado, toca un fill antes de cada localizador, da a cada escena su patrón y crea en Live el clip MIDI del patrón.
+Singer Loop: pone a cada loop el nombre de su escena, su tonalidad y sus acordes, y da la tónica al cantante.
 
 Por sí solo no cambia nada de tu proyecto: solo escribe en él cuando pulsas un botón de un plugin.
 

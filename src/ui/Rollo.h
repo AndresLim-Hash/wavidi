@@ -35,6 +35,7 @@ public:
     Util util() const { return conQue; }
     const Eleccion& elegidas() const { return eleccion; }
     void elegir (Eleccion);
+    void marcar (Eleccion);                           // las que están fuera de la escala, en rojo
     void ensayar (Cambios);                           // enseña un cambio sin hacerlo; vacío lo quita
     bool tecla (const juce::KeyPress&);               // cierto si es suya, aunque no haya nada que hacer: si no, la recibiría el DAW
     bool keyPressed (const juce::KeyPress& k) override { return tecla (k); }
@@ -97,7 +98,7 @@ private:
 
     bool editable = false;
     Util conQue = Util::notas;
-    Eleccion eleccion, eleccionAntes;
+    Eleccion eleccion, eleccionAntes, marcadas;
     Cambios borrador;                                 // lo que se está arrastrando
     Eleccion ocultas;                                 // las notas a las que sustituye
     Arrastra arrastra = Arrastra::nada;

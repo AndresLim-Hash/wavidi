@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 
-project(AudioToMidi VERSION 1.2.1 LANGUAGES C CXX)
+project(AudioToMidi VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,7 +42,7 @@ set(ATM_DEFS
     JUCE_DISPLAY_SPLASH_SCREEN=0
     # Carpeta de desarrollo del motor (Python y modelos). Mandan antes WAVIDI_HOME y la que apunta el instalador en el registro.
     ATM_RAIZ="${CMAKE_CURRENT_SOURCE_DIR}")
-set(ATM_SOURCES src/Processor.cpp src/Exportador.cpp src/Edicion.cpp src/Afinacion.cpp src/Picos.cpp src/Escucha.cpp src/Sintesis.cpp src/Arrastre.cpp src/Editor.cpp src/ui/Teclas.cpp src/ui/Vista.cpp src/ui/Onda.cpp src/ui/Rollo.cpp src/ui/RolloEditar.cpp src/ui/BarraEdicion.cpp src/ui/Vistas.cpp src/ui/Ficha.cpp src/ui/Conversion.cpp src/ui/MenuPistas.cpp src/ui/Recientes.cpp src/ui/FichaMotor.cpp src/Sesiones.cpp src/Live.cpp src/link/MasterLink.cpp)
+set(ATM_SOURCES src/Processor.cpp src/Exportador.cpp src/Edicion.cpp src/Tonalidad.cpp src/Afinacion.cpp src/Picos.cpp src/Escucha.cpp src/Sintesis.cpp src/Arrastre.cpp src/Editor.cpp src/ui/Teclas.cpp src/ui/Vista.cpp src/ui/Onda.cpp src/ui/Rollo.cpp src/ui/RolloEditar.cpp src/ui/BarraEdicion.cpp src/ui/Vistas.cpp src/ui/Ficha.cpp src/ui/Conversion.cpp src/ui/MenuPistas.cpp src/ui/Recientes.cpp src/ui/FichaMotor.cpp src/Sesiones.cpp src/Live.cpp src/link/MasterLink.cpp)
 
 # El objetivo conserva el nombre anterior; el producto se llama WAVIDI. Los códigos Bpnd/Atmd no se cambian nunca:
 # de ellos sale el identificador VST3 con el que Live encuentra el plugin en los proyectos ya guardados.

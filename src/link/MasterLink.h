@@ -70,6 +70,10 @@ struct Info
     std::string scaleName, tuningName, songName, songPath, sceneName;
     double a4 = 440.0;
     int scene = -1;
+    /** Escena lanzada que espera su turno, y el pulso en que entrará. -1: ninguna (o un dispositivo anterior al 28-12-2026). */
+    int nextScene = -1;
+    std::string nextSceneName;
+    double nextSceneBeat = -1.0;
     std::vector<Section> locators, scenes;
     std::string chordTrack, kickTrack;
     Clip clip;

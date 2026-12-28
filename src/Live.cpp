@@ -110,9 +110,20 @@ std::vector<Live::Envio> Live::envios (const juce::MidiFile& f, int semitonos)
 }
 
 //==============================================================================
-void Live::Mensajero::enviar (const juce::String& t, std::vector<Envio> clips)
+void Live::Mensajero::tonalidad (int tonica, int mascara, const juce::String& nombre)
+{
+    if (ocupado()) return;                                  // Live contesta a una orden cada vez
+    cola.clear(); fallo = {}; hechos = 0; escala = nombre;
+    orden = linea.tonalidad (tonica, mascara);
+    if (orden == 0) return acabar (u8 ("MASTER LINK no contesta. Comprueba que sigue en una pista del proyecto"));
+    desde = juce::Time::getMillisecondCounter();
+    startTimer (20);
+}
+
+void Live::Mensajero::enviar (const juce::String& t, std::vector<Envio> clips, const juce::String& seccion)
 {
     if (ocupado()) return;
+    escala = {}; sufijo = seccion.isEmpty() ? juce::String() : " - " + seccion;
     titulo = t; cola = std::move (clips); fallo = {}; hechos = 0;
     if (cola.empty()) return acabar ("No hay notas que enviar");
     for (const auto& e : cola)
@@ -125,7 +136,7 @@ void Live::Mensajero::enviar (const juce::String& t, std::vector<Envio> clips)
 void Live::Mensajero::pedir()
 {
     const auto& e = cola[hechos];
-    orden = enPista ? linea.pista (e.nombre) : linea.clip (cola.size() > 1 || titulo.isEmpty() ? e.nombre : titulo, e);
+    orden = enPista ? linea.pista (e.nombre) : linea.clip ((cola.size() > 1 || titulo.isEmpty() ? e.nombre : titulo) + sufijo, e);
     if (orden == 0) return acabar (u8 ("MASTER LINK no contesta. Comprueba que sigue en una pista del proyecto"));
     desde = juce::Time::getMillisecondCounter();
     startTimer (20);
@@ -136,10 +147,11 @@ void Live::Mensajero::timerCallback()
     const auto r = linea.respuesta();
     if (r.ticket != orden)
     {
-        if (juce::Time::getMillisecondCounter() - desde > (juce::uint32) espera) acabar (u8 ("Live no ha contestado. Mira si ha llegado antes de repetirlo"));
+        if (juce::Time::getMillisecondCounter() - desde > (juce::uint32) espera) acabar (escala.isNotEmpty() ? u8 ("Live no ha contestado. Mira si ha cambiado la escala") : u8 ("Live no ha contestado. Mira si ha llegado antes de repetirlo"));
         return;
     }
     if (! r.ok) return acabar (r.error.empty() ? u8 ("Live no lo ha aceptado") : juce::String::fromUTF8 (r.error.c_str()));
+    if (escala.isNotEmpty()) { hechos = 1; return acabar ({}); }
     if (enPista) { enPista = false; return pedir(); }
     if (++hechos == cola.size()) return acabar ({});
     enPista = true;
@@ -151,6 +163,7 @@ void Live::Mensajero::acabar (const juce::String& error) { stopTimer(); fallo = 
 juce::String Live::Mensajero::texto() const
 {
     const auto n = cola.size();
+    if (escala.isNotEmpty()) return ocupado() ? u8 ("Cambiando la escala de Live…") : fallo.isNotEmpty() ? fallo : hechos > 0 ? u8 ("La escala de Live es ahora ") + escala : juce::String();
     if (ocupado()) return n > 1 ? "Enviando a Live: " + juce::String (hechos + 1) + " de " + juce::String (n) : juce::String (u8 ("Enviando a Live…"));
     if (fallo.isNotEmpty()) return hechos > 0 ? "Enviadas " + juce::String (hechos) + " de " + juce::String (n) + " pistas. " + fallo : fallo;
     if (hechos == 0) return {};

@@ -55,7 +55,15 @@ BarraEdicion::BarraEdicion (Procesador& p, Linea& l, Rollo& r) : proc (p), linea
         { hacer (Editar::ajustar (*proc.resultado(), rollo.elegidas(), proc.rejilla(), { proc.cuantizacion().division, 1.0 })); });
     pon (mas, "Más cambios para las notas elegidas (también con el botón derecho)", [this] { menu (mas, mas.getLocalBounds()); });
     pon (buscar, "Elige las notas muy cortas o muy flojas, que suelen ser errores, para que las revises", [this] { buscarDudosas (true); });
-    pon (listo, "Volver a las herramientas", [this] { buscarDudosas (false); });
+    pon (listo, "Volver a las herramientas", [this] { ponerModo (Modo::herramientas); });
+    pon (escala, "", [this] { verEscala (true); });
+    pon (llevar, "Mueve las notas elegidas que están en rojo a la nota más cercana de la escala, con su afinación. Se deshace con Ctrl+Z", [this]
+        {
+            const auto c = Editar::aEscala (*proc.resultado(), rollo.elegidas(), linea.afinacion, escalaVista, proc.transporte());
+            const auto a = escalaVista.nombre();
+            hacer (c);
+            if (const int n = (int) c.size(); n > 0) avisar (miles (n) + (n == 1 ? " nota llevada a " : " notas llevadas a ") + a);
+        });
 
     auto mando = [this] (Mando& m, const char* explica) { m.setTooltip (u8 (explica)); addAndMakeVisible (m); };
     mando (cents, "Afina las notas elegidas: arrastra el número. Doble clic las deja centradas");
@@ -108,25 +116,57 @@ void BarraEdicion::limites (double c, double f)
     dudar();
 }
 
+juce::String BarraEdicion::porQueSinEscala() const
+{
+    if (! proc.hayLive()) return u8 ("Marca las notas que no están en la escala de Live. Hace falta MASTER LINK en una pista MIDI del proyecto");
+    if (! proc.escalaLive().hay()) return u8 ("Marca las notas que no están en la escala de Live. Ahora está apagada: enciéndela en Live, arriba, junto al compás");
+    if (const auto r = proc.resultado(); r != nullptr && juce::isPositiveAndBelow (linea.pista, (int) r->pistas.size()) && r->pistas[(size_t) linea.pista].bateria) return u8 ("La batería no tiene escala");
+    return {};
+}
+
+bool BarraEdicion::escalaAlDia()
+{
+    if (porQueSinEscala().isNotEmpty() || proc.resultado() == nullptr) return false;
+    const auto ahora = proc.escalaLive();
+    const auto fuera = Editar::fueraDeEscala (*proc.resultado(), linea.pista, ahora, proc.transporte());
+    rollo.marcar (fuera);
+    const bool otra = ! (ahora == escalaVista) || linea.pista != pistaVista;
+    escalaVista = ahora; pistaVista = linea.pista;          // antes de elegir, que vuelve a pasar por aquí
+    if (otra) rollo.elegir (fuera);
+    return true;
+}
+
 void BarraEdicion::alDia()
 {
+    const auto porQue = porQueSinEscala();
+    escala.setEnabled (porQue.isEmpty());
+    escala.setTooltip (porQue.isNotEmpty() ? porQue : u8 ("Marca en rojo y elige las notas que no están en la escala de Live: ") + proc.escalaLive().nombre());
+    if (modo == Modo::escala && (porQue.isNotEmpty() || ! (proc.escalaLive() == escalaVista))) { if (porQue.isNotEmpty()) ponerModo (Modo::herramientas); else refrescar(); return; }
     const auto atras = proc.porDeshacer(), adelante = proc.porRehacer();
     deshacer.setEnabled (atras.isNotEmpty()); rehacer.setEnabled (adelante.isNotEmpty());
     deshacer.setTooltip ((atras.isEmpty() ? juce::String ("No hay nada que deshacer") : "Deshacer: " + atras) + u8 (" (Ctrl+Z)"));
     rehacer.setTooltip ((adelante.isEmpty() ? juce::String ("No hay nada que rehacer") : "Rehacer: " + adelante) + u8 (" (Ctrl+Y)"));
     if (cortas.dame() == proc.cortas && flojas.dame() == proc.flojas) return;
     cortas.poner (proc.cortas); flojas.poner (proc.flojas);
-    if (dudosas && proc.resultado() != nullptr) dudar();
+    if (modo == Modo::dudosas && proc.resultado() != nullptr) dudar();
 }
 
-void BarraEdicion::buscarDudosas (bool si)
+void BarraEdicion::ponerModo (Modo m)
 {
-    dudosas = si;
-    if (si) rollo.ponerUtil (Rollo::Util::notas);
-    for (auto* c : std::initializer_list<juce::Component*> { &notas, &curva, &rejilla, &mas, &buscar, &cents, &expresion, &fuerza }) c->setVisible (! si);
-    for (auto* c : std::initializer_list<juce::Component*> { &cortas, &flojas, &listo }) c->setVisible (si);
+    if (m == Modo::escala && porQueSinEscala().isNotEmpty()) m = Modo::herramientas;
+    modo = m;
+    const bool normal = m == Modo::herramientas;
+    if (! normal) rollo.ponerUtil (Rollo::Util::notas);
+    for (auto* c : std::initializer_list<juce::Component*> { &notas, &curva, &rejilla, &mas, &buscar, &escala, &cents, &expresion, &fuerza }) c->setVisible (normal);
+    for (auto* c : std::initializer_list<juce::Component*> { &cortas, &flojas }) c->setVisible (m == Modo::dudosas);
+    for (auto* c : std::initializer_list<juce::Component*> { &deshacer, &rehacer }) c->setVisible (m != Modo::escala);   // siguen arriba, y con las teclas
+    llevar.setVisible (m == Modo::escala);
+    listo.setVisible (! normal);
+    escalaVista = {}; pistaVista = -9;
+    if (m != Modo::escala) rollo.marcar ({});
+    if (m == Modo::dudosas && proc.resultado() != nullptr) dudar();
+    if (m == Modo::escala) escalaAlDia();
     resized();
-    if (si && proc.resultado() != nullptr) dudar();
     refrescar();
 }
 
@@ -135,6 +175,7 @@ void BarraEdicion::avisar (const juce::String& t) { aviso = t; repaint(); }
 void BarraEdicion::refrescar()
 {
     aviso = {};
+    if (modo == Modo::escala && ! escalaAlDia()) return ponerModo (Modo::herramientas);
     const auto r = proc.resultado();
     const auto& e = rollo.elegidas();
     const bool hay = r != nullptr && ! e.empty();
@@ -155,7 +196,15 @@ void BarraEdicion::refrescar()
     resumen = {};
     if (r != nullptr && rollo.editando())
     {
-        if (dudosas) resumen = e.empty() ? juce::String ("Ninguna nota") : miles ((int) e.size()) + (e.size() == 1 ? u8 (" nota elegida. Bórrala si sobra") : u8 (" notas elegidas. Borra las que sobren"));
+        if (modo == Modo::escala)
+        {
+            const auto fuera = Editar::fueraDeEscala (*r, linea.pista, escalaVista, proc.transporte());
+            const auto n = std::count_if (e.begin(), e.end(), [&] (const Cual& c) { return fuera.contains (c); });
+            llevar.setEnabled (n > 0); llevar.setToggleState (n > 0, juce::dontSendNotification);
+            resumen = fuera.empty() ? u8 ("Todas las notas están en la escala")
+                    : miles ((int) fuera.size()) + (fuera.size() == 1 ? " nota" : " notas") + u8 (" fuera de la escala, ") + (n == (int) fuera.size() ? u8 ("elegidas. Quita con Mayús y clic las que estén bien") : miles ((int) n) + (n == 1 ? " elegida" : " elegidas"));
+        }
+        else if (modo == Modo::dudosas) resumen = e.empty() ? juce::String ("Ninguna nota") : miles ((int) e.size()) + (e.size() == 1 ? u8 (" nota elegida. Bórrala si sobra") : u8 (" notas elegidas. Borra las que sobren"));
         else if (e.size() == 1)
         {
             const auto* n = Editar::buscar (*r, *e.begin());
@@ -229,7 +278,16 @@ void BarraEdicion::paint (juce::Graphics& g)
     g.fillAll (Theme::panel);
     g.setColour (Theme::panelEdge); g.fillRect (0, 0, getWidth(), 1);
     g.setColour (aviso.isNotEmpty() ? Theme::warning : Theme::dim); g.setFont (letra (11.5f));
-    const int desde = dudosas ? listo.getRight() : mas.getRight();
+    const int desde = buscando() ? listo.getRight() : mas.getRight();
+    if (modo == Modo::escala)
+    {
+        const auto t = letra (11.5f), n = letra (11.5f, true);
+        const juce::String antes ("Escala de Live: ");
+        g.setColour (Theme::dim); g.setFont (t); g.drawText (antes, 12, 0, 100, getHeight(), juce::Justification::centredLeft);
+        const int x = 12 + (int) std::ceil (Theme::ancho (t, antes)) + 4;
+        g.setColour (Theme::text); g.setFont (n); g.drawFittedText (escalaVista.nombre(), x, 0, llevar.getX() - x - 8, getHeight(), juce::Justification::centredLeft, 1, 0.8f);
+        g.setColour (aviso.isNotEmpty() ? Theme::warning : Theme::dim); g.setFont (t);
+    }
     g.drawFittedText (estado(), desde + 10, 0, getWidth() - desde - 20, getHeight(), juce::Justification::centredRight, 2, 0.85f);
 }
 
@@ -237,10 +295,11 @@ void BarraEdicion::resized()
 {
     int x = 8;
     auto pon = [&] (juce::Component& c, int w, int hueco) { c.setBounds (x, 7, w, 24); x += w + hueco; };
-    if (! dudosas) { pon (notas, 52, 0); pon (curva, 52, 12); }
+    if (modo == Modo::escala) { x = 236; pon (llevar, 130, 6); pon (borrar, 58, 6); pon (listo, 58, 6); return; }
+    if (modo != Modo::dudosas) { pon (notas, 52, 0); pon (curva, 52, 12); }
     pon (deshacer, 70, 4); pon (rehacer, 64, 12);
-    if (dudosas) { pon (cortas, 156, 6); pon (flojas, 142, 12); pon (borrar, 58, 6); pon (listo, 58, 6); return; }
+    if (modo == Modo::dudosas) { pon (cortas, 156, 6); pon (flojas, 142, 12); pon (borrar, 58, 6); pon (listo, 58, 6); return; }
     pon (borrar, 58, 4); pon (rejilla, 78, 12);
     pon (cents, 92, 6); pon (expresion, 124, 6); pon (fuerza, 86, 12);
-    pon (buscar, 70, 4); pon (mas, 50, 4);
+    pon (buscar, 70, 4); pon (escala, 60, 4); pon (mas, 50, 4);
 }

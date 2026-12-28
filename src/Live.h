@@ -47,16 +47,18 @@ public:
         std::function<int (const juce::String&)> pista;
         std::function<int (const juce::String&, const Envio&)> clip;
         std::function<masterlink::Answer()> respuesta;
+        std::function<int (int tonica, int mascara)> tonalidad;
     };
     explicit Mensajero (Linea l) : linea (std::move (l)) {}
     ~Mensajero() override { stopTimer(); }
 
-    void enviar (const juce::String& titulo, std::vector<Envio>);
+    void enviar (const juce::String& titulo, std::vector<Envio>, const juce::String& seccion = {});   // la sección va al final del nombre de cada clip
+    void tonalidad (int tonica, int mascara, const juce::String& nombre);   // la escala del proyecto
     bool ocupado() const { return isTimerRunning(); }
     bool bien() const { return ! ocupado() && fallo.isEmpty() && hechos > 0; }
     juce::String error() const { return fallo; }
     juce::String texto() const;                             // qué hace o cómo ha acabado; vacío si no se ha pedido nada
-    void olvidar() { if (! ocupado()) { hechos = 0; fallo = {}; } }
+    void olvidar() { if (! ocupado()) { hechos = 0; fallo = {}; escala = {}; } }
     static constexpr int espera = 6000;                     // milisegundos sin respuesta antes de darlo por perdido
 
 private:
@@ -64,7 +66,8 @@ private:
     void pedir();
     void acabar (const juce::String& error);
     Linea linea;
-    juce::String titulo, fallo;
+    juce::String titulo, fallo, sufijo;
+    juce::String escala;                                    // la que se está poniendo; vacía si lo último han sido clips
     std::vector<Envio> cola;
     size_t hechos = 0;
     bool enPista = false;                                   // esperando a que exista la pista del siguiente

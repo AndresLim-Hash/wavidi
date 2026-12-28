@@ -498,6 +498,15 @@ bool Receiver::handle (const char* data, size_t size)
         current.scene = index;
         current.sceneName = index < 0 ? std::string() : textOf (a[3]);
     }
+    else if (address == "/ml/next")
+    {
+        int index = -1;
+        if (a.size() < 5 || ! integer (a, 2, -1, 100000, index) || a[4].type == 's' || a[4].type == 'S' || a[4].number < -1.0 || a[4].number > 1.0e7)
+            return false;
+        current.nextScene = index;
+        current.nextSceneName = index < 0 ? std::string() : textOf (a[3]);
+        current.nextSceneBeat = index < 0 ? -1.0 : a[4].number;
+    }
     else if (address == "/ml/sections")
     {
         int revision = 0, kind = 0, total = 0, first = 0;
