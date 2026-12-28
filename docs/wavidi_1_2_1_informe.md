@@ -33,8 +33,17 @@ Sin tocar: cancelar una conversión sigue teniendo un plazo de 15 s (`Conversion
 - El dibujo de la onda en 4K en menos de 16 ms pasa con el PC algo libre y falla si está cargado, igual que en la 1.2.0.
 - Con AddressSanitizer, que va mucho más lento, fallaron la fluidez del dibujo en 4K y una foto hecha antes de que la fila de la onda creciera al saber que el audio es estéreo. En la versión normal no ocurre.
 
+## Instalada y probada en Live (28-12-2026)
+VST3, CLAP, programa suelto, modelos y código del motor instalados, iguales a los del instalador. En Live 12.4.5, con copias de proyectos:
+- «Clip de Live» se enciende al elegir un clip de audio y lo convierte: 83 notas.
+- «Enviar fiel» crea un clip con las 83 notas, del mismo tono y tiempo que el resultado; «Enviar cuant.», 78, todas en la rejilla. Cada uno en una pista nueva, sin pisar ningún clip. Leído del .als.
+- Escuchar, deshacer, rehacer, guardar y reabrir: bien; el pitch bend cambiado se conserva.
+- Un proyecto guardado con la 1.2.0 conserva notas, S, M, región y ajustes.
+- Live cambia de proyecto y se cierra con normalidad.
+
 ## Pendiente
-- Instalarla y probarla en Live: la que se probó en Live es la 1.2.0.
+- Sin probar en Live con esta versión: arrastrar el MIDI (sí con la 1.2.0), clips recortados o con warp.
+- El cierre a media lectura se ha probado fuera de Live, no dentro.
 - Mac: sin compilar.
 
 ## Vuelta atrás
