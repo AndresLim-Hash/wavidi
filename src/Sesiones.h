@@ -34,7 +34,7 @@ class Autoguardado final : private juce::Thread
 {
 public:
     Autoguardado() : juce::Thread ("WAVIDI: guardar") {}
-    ~Autoguardado() override { acabar(); signalThreadShouldExit(); notify(); stopThread (5000); }
+    ~Autoguardado() override { acabar(); signalThreadShouldExit(); notify(); stopThread(); }
     struct Nota { Sesion sesion; std::shared_ptr<const Resultado> detectado, actual; int cambiadas = 0; };
     void apuntar (Nota);
     bool acabar();                                             // lo que falte, ya. Falso si lo último no se ha podido escribir
@@ -53,7 +53,7 @@ class Sesiones final : private juce::Thread
 {
 public:
     Sesiones() : juce::Thread ("WAVIDI: recientes") {}
-    ~Sesiones() override { signalThreadShouldExit(); notify(); stopThread (10000); }
+    ~Sesiones() override { signalThreadShouldExit(); notify(); stopThread(); }
     static juce::File carpeta();                               // donde están todas
     /** El resultado de una guardada con esa ruta en otro ordenador, o con otro usuario, si su carpeta está entre las de aquí. */
     static juce::File laDeAqui (const juce::String& ruta);

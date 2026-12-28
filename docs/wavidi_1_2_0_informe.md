@@ -34,8 +34,16 @@ La columna 1.1.1 se midió con la 1.1.0; el motor es el mismo. Las canciones son
 En la primera pasada, con el PC saturado por las conversiones, fallaron seis comprobaciones (tres de fluidez al arrastrar y tres por ondas que aún no se habían leído). Repetidas con el PC libre, pasan todas.
 
 ## Pendiente
-- Probarlo como VST3 dentro de Live.
 - Mac: los guiones ya copian el modelo nuevo, sin probar.
+
+## Instalada y probada en Live (28-12-2026)
+La 1.2.0 conjunta, con MASTER LINK, en Live 12.4.5 y con un proyecto antiguo cuya carpeta de conversión ya no está:
+- Avisa de que falta la carpeta. «Convertir otra vez» termina con 208, 206, 33, 213, 60 y 122 notas; vuelven las correcciones menos las de tres pistas que no encajan, y la guitarra conserva su S y el bajo su M.
+- El MIDI fiel arrastrado a Live da seis clips con esas mismas notas, leídas del .als.
+- Deshacer, rehacer, escuchar, guardar, cerrar y volver a abrir: bien.
+- Los botones de Live salen, apagados porque ese proyecto no lleva MASTER LINK. Con él los probó la sesión de MASTER LINK: fiel 83 notas de 83, cuantizado 78 (cinco parejas caen en la misma casilla).
+
+Una prueba automática de esta versión se cerró de golpe con el PC al 100 %: ver `wavidi_1_2_1_informe.md`.
 
 ## Vuelta atrás
 `dist/Instalar WAVIDI 1.1.1.exe` y su `.bin`, o `respaldos/plugin-1.1.1`.

@@ -477,6 +477,37 @@ static void fotos (const juce::File& salida, const juce::File& json)
     e.vistas().onda.ampliar (false); l.poner (d * 0.25, juce::jmin (d * 0.5, 10.0)); e.verNotas (true, 0); foto ("5_notas");
 }
 
+#if JUCE_WINDOWS
+extern "C" __declspec (dllimport) void* __stdcall GetCurrentProcess();
+extern "C" __declspec (dllimport) int __stdcall SetProcessAffinityMask (void*, size_t);
+/** Un solo núcleo y más trabajo del que cabe, como con el PC compilando: cerrar a media lectura no puede matar el hilo que lee. */
+void pruebaHambre (const juce::File& salida)
+{
+    const auto f = salida.getChildFile ("hambre.wav");
+    escribir (f, (int64) (sr * 240), [] (int c, int64 i) { return (int) ((i * (c + 3)) % 20000) - 10000; });
+    SetProcessAffinityMask (GetCurrentProcess(), 1);
+    std::atomic<bool> ya { false };
+    std::vector<std::thread> gente;
+    for (int i = 0; i < 24; ++i) gente.emplace_back ([&] { volatile double x = 1; while (! ya) x = x * 1.0000001; });
+    juce::uint32 peor = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        auto p = std::make_unique<Picos>();
+        p->abrir (f); p->empezar();
+        juce::Thread::sleep (300);
+        const float leido = p->hecho();
+        const auto t = juce::Time::getMillisecondCounter();
+        p.reset();
+        peor = juce::jmax (peor, juce::Time::getMillisecondCounter() - t);
+        std::cout << "   leido " << leido << ", cerrar tarda " << (juce::Time::getMillisecondCounter() - t) << " ms" << std::endl;
+    }
+    ya = true;
+    for (auto& g : gente) g.join();
+    SetProcessAffinityMask (GetCurrentProcess(), ~(size_t) 0);
+    ok (peor < 5000, "sin sitio en el procesador, cerrar a media lectura tarda como mucho " + juce::String ((int) peor) + " ms");
+}
+#endif
+
 int pruebaOnda (const juce::File& salida, const juce::String& parte, const juce::File& json)
 {
     salida.createDirectory();
@@ -485,6 +516,9 @@ int pruebaOnda (const juce::File& salida, const juce::String& parte, const juce:
     if (parte.isEmpty() || parte == "bucle")   pruebaBucle (salida);
     if (parte.isEmpty() || parte == "ventana") pruebaVentana (salida);
     if (parte.isEmpty() || parte == "larga")   pruebaLarga (salida);
+   #if JUCE_WINDOWS
+    if (parte.isEmpty() || parte == "hambre")  pruebaHambre (salida);
+   #endif
     std::cout << (fallos ? "FALLOS: " : "TODO CORRECTO ") << fallos << std::endl;
     return fallos ? 1 : 0;
 }

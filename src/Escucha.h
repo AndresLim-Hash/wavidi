@@ -108,7 +108,7 @@ public:
     struct Receta { juce::File audio; std::shared_ptr<const Resultado> detectado, actual; Oidas oidas; };
     struct Ganancias { float original = 1.0f, midi = 1.0f; };
     Igualador() : juce::Thread ("WAVIDI: volumen") {}
-    ~Igualador() override { ++turno; stopThread (10000); }
+    ~Igualador() override { ++turno; stopThread(); }
     void medir (const Receta&);                                // hilo de mensajes; lo ya medido sale al momento
     void olvidar();                                            // otro audio
     Ganancias dame() const { return { original.load(), midi.load() }; }

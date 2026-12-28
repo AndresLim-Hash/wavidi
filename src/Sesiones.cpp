@@ -130,7 +130,7 @@ bool Sesion::escribir (const Resultado& d, const Resultado& a, int cuantas)
 void Autoguardado::apuntar (Nota n)
 {
     { const juce::ScopedLock l (cerrojo); pendiente = std::move (n); desde = juce::Time::getMillisecondCounter(); }
-    if (! isThreadRunning()) startThread (juce::Thread::Priority::low);
+    if (! isThreadRunning()) startThread();
     notify();
 }
 
@@ -166,7 +166,7 @@ juce::File Sesiones::carpeta()
 void Sesiones::mirar()
 {
     ++pedidas;
-    if (! isThreadRunning()) startThread (juce::Thread::Priority::low);
+    if (! isThreadRunning()) startThread();
     notify();
 }
 

@@ -10,7 +10,7 @@ std::unique_ptr<juce::AudioFormatReader> abrirAudio (const juce::File& f)
 
 void Picos::abrir (const juce::File& f)
 {
-    stopThread (10000);
+    stopThread();
     archivo = f;
     empezado = false;
     datos.reset();
@@ -26,7 +26,7 @@ void Picos::empezar()
 {
     if (empezado || datos == nullptr) return;
     empezado = true;
-    startThread (juce::Thread::Priority::low);
+    startThread();                                 // con prioridad baja y el PC cargado pasa segundos sin turno, y cerrar tiene que esperarlo
 }
 
 void Picos::run()

@@ -195,7 +195,7 @@ void Igualador::medir (const Receta& r)
         pendiente = r;
         pendientes = 1;
     }
-    if (! isThreadRunning()) startThread (juce::Thread::Priority::low);
+    if (! isThreadRunning()) startThread();
     notify();
 }
 

@@ -14,7 +14,7 @@ public:
     struct Columna { float bajo = 0, alto = 0, energia = 0; bool hay = false; };
 
     Picos() : juce::Thread ("WAVIDI: onda") {}
-    ~Picos() override { stopThread (10000); }
+    ~Picos() override { stopThread(); }            // sin plazo: al pasarlo, JUCE mata el hilo a la fuerza y puede corromper la memoria del DAW
 
     void abrir (const juce::File&);                // solo lo apunta: abrir un proyecto con muchas copias del plugin no lee nada
     void empezar();                                // lo lee, si no se había leído ya

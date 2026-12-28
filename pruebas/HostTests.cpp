@@ -264,9 +264,18 @@ static int pruebaVentana (int argc)
     return fallos ? 1 : 0;
 }
 
+/** JUCE lo dice aquí cuando mata un hilo a la fuerza, que puede corromper la memoria del DAW: nunca debe pasar. */
+struct Diario final : juce::Logger
+{
+    Diario() { setCurrentLogger (this); }
+    ~Diario() override { setCurrentLogger (nullptr); }
+    void logMessage (const juce::String& m) override { if (m.contains ("killing thread")) ok (false, "JUCE ha matado un hilo a la fuerza"); }
+};
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    const Diario diario;
    #if ! JUCE_WINDOWS
     for (int i = 0; i < argc; ++i) argumentos.add (juce::String::fromUTF8 (argv[i]));
    #endif
