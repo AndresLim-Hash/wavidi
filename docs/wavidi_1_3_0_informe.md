@@ -34,6 +34,6 @@ VST3, CLAP, programa suelto y guías instalados: idénticos a los del paquete. C
 Sin probar en Live: la sección tomada de un localizador y el aviso de error si Live rechaza la escala (solo simulados).
 
 ## Instaladores
-- Windows: `Documentos\Blackpanda\WAVIDI\instalador`, en C: (`Instalar WAVIDI 1.3.0.exe` y su `-1.bin`, juntos). No está en `dist` porque Windows marca el disco H: como pendiente de reparar; los «INCOMPLETO…» de `dist` no sirven.
+- Windows: `dist/Instalar WAVIDI 1.3.0.exe` y su `-1.bin`, juntos.
 - Mac: sin hacer. GitHub no arranca el trabajo por pagos fallidos o límite de gasto.
 - Para volver a la 1.2.1: su instalador, en `dist`.
